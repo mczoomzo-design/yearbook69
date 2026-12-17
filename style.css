@@ -1,0 +1,150 @@
+/* เว็บหนังสือรุ่น — สไตล์เดียวกับเว็บส่งคลิปปัจฉิมนิเทศ (กระดาษจดหมาย ตราครั่ง ซองคราฟต์ โต๊ะน้ำเงิน) */
+:root{
+  --desk:#1f2d4a; --desk2:#2a3c60;
+  --paper:#f6efdf; --white:#fffdf8;
+  --ink:#1c3478; --ink-soft:#4a5c93; --pencil:#6b6457;
+  --line:rgba(28,52,120,.16); --margin:rgba(190,50,60,.35);
+  --seal:#a3242b; --seal-dark:#741a20; --gold:#f2c14e;
+  --kraft:#9c7745; --ok:#2d7a4f; --err:#b3261e;
+}
+[hidden]{display:none!important}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{
+  min-height:100vh;color:var(--ink);font:17px/1.6 'Itim',system-ui,sans-serif;overflow-x:clip;
+  background:repeating-linear-gradient(90deg,rgba(255,255,255,.025) 0 2px,transparent 2px 9px),linear-gradient(160deg,var(--desk2),var(--desk));
+}
+a{color:var(--ink)} a:hover{color:var(--seal)}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.hand{font-family:'Sriracha',cursive;font-weight:400}
+.wrap{max-width:520px;margin:0 auto;padding:16px 18px 56px}
+.wrap.wide{max-width:1200px;padding:22px 20px 56px}
+.on-desk{color:#fff}
+.muted{color:var(--pencil)}
+.desk-muted{color:rgba(255,255,255,.75)}
+.center{text-align:center}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.between{justify-content:space-between}
+.stack{display:flex;flex-direction:column;gap:14px}
+.demo{background:var(--gold);color:#2b2210;text-align:center;font-size:14px;padding:6px 10px}
+
+/* กระดาษจดหมาย */
+.paper{position:relative;background:var(--paper);border-radius:3px;padding:24px 20px 22px 46px;box-shadow:0 14px 22px rgba(0,0,0,.35);
+  background-image:linear-gradient(90deg,transparent 34px,var(--margin) 34px,var(--margin) 35.5px,transparent 35.5px),repeating-linear-gradient(transparent 0 35px,var(--line) 35px 36px);
+  background-position:0 0,0 14px}
+.paper.plain{background-image:none;padding:22px}
+.tilt-l{transform:rotate(-.6deg)} .tilt-r{transform:rotate(.5deg)}
+h1,h2,h3{font-family:'Sriracha',cursive;font-weight:400;margin:0;line-height:1.3}
+h1{font-size:clamp(32px,8vw,42px)}
+h2{font-size:26px}
+.on-desk h2,.on-desk h1{color:#fff}
+
+/* ช่องกรอก */
+.field{border:0;border-bottom:2px dotted var(--ink-soft);background:transparent;padding:6px 2px;border-radius:0;outline:none;width:100%;font-size:18px}
+.field:focus{border-bottom:2px solid var(--seal)}
+.field::placeholder{color:#7d84a3}
+textarea.field{resize:vertical;line-height:36px;border:0;padding:0 2px;min-height:108px}
+.box-field{border:2px solid rgba(28,52,120,.25);border-radius:10px;background:rgba(255,255,255,.6);padding:10px 12px;width:100%;outline:none}
+.box-field:focus{border-color:var(--seal)}
+label.lbl{font-size:15px;color:var(--pencil)}
+.err{color:var(--err);font-size:15px;min-height:1em}
+.note-box{font-size:14px;line-height:1.6;color:var(--pencil);padding:8px 10px;border-left:3px solid var(--margin);background:rgba(255,255,255,.35)}
+
+/* ปุ่ม */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:999px;border:2px solid transparent;cursor:pointer;text-decoration:none;font-size:16px;background:var(--gold);color:#2b2210;line-height:1.2}
+.btn:hover{color:#2b2210;filter:brightness(1.05)}
+.btn.ghost{background:transparent;border-color:rgba(255,255,255,.5);color:#fff}
+.btn.ghost:hover{color:#fff;background:rgba(255,255,255,.1)}
+.btn.line{background:transparent;border-color:var(--ink-soft);color:var(--ink)}
+.btn.line:hover{color:var(--ink);background:rgba(28,52,120,.06)}
+.btn.red,.btn.red:hover{background:radial-gradient(circle at 35% 30%,#d0434b,var(--seal) 45%,var(--seal-dark));color:#fff}
+.btn.small{min-height:36px;padding:0 12px;font-size:14px}
+.btn:disabled{opacity:.55;cursor:default;filter:grayscale(.4)}
+.btn svg,.icon{width:18px;height:18px;flex:none}
+.seal{width:92px;height:92px;border:0;border-radius:50%;cursor:pointer;flex:none;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;
+  color:#f8d9c9;font:400 22px 'Sriracha',cursive;background:radial-gradient(circle at 35% 30%,#d0434b,var(--seal) 45%,var(--seal-dark));
+  box-shadow:inset 0 -4px 8px rgba(0,0,0,.35),inset 0 3px 6px rgba(255,255,255,.25),0 6px 14px rgba(0,0,0,.35);outline:2px dashed rgba(255,220,210,.5);outline-offset:-10px;transition:transform .15s}
+.seal:hover{transform:scale(1.05) rotate(-4deg);color:#f8d9c9}
+.seal:disabled{filter:grayscale(.6);opacity:.7;transform:none}
+.back{display:inline-flex;align-items:center;gap:6px;min-height:44px;color:rgba(255,255,255,.85);text-decoration:none;font-size:15px;background:none;border:0;cursor:pointer;padding:0}
+.back:hover{color:#fff}
+.pill{min-height:44px;padding:0 16px;border-radius:999px;border:2px solid rgba(255,255,255,.45);background:transparent;color:#fff;cursor:pointer;font-size:16px}
+.pill.on{background:var(--gold);border-color:var(--gold);color:#2b2210}
+.stampok{align-self:flex-start;border:3px double var(--ok);color:var(--ok);padding:2px 12px;border-radius:6px;transform:rotate(-4deg);font-size:16px;display:inline-block}
+
+/* แสตมป์ */
+.stamp{flex:none;width:76px;height:92px;transform:rotate(5deg);background:var(--white);padding:6px;box-shadow:0 2px 6px rgba(0,0,0,.18)}
+.stamp>div{height:100%;background:linear-gradient(160deg,#c94347,#8e2430);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:400 14px/1.15 'Sriracha',cursive;text-align:center;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.55)}
+
+/* ปกหนังสือ */
+.book{position:relative;border-radius:4px 12px 12px 4px;background:linear-gradient(155deg,rgba(255,255,255,.16),transparent 45%),var(--kraft);
+  box-shadow:0 18px 30px rgba(0,0,0,.4),inset 14px 0 0 rgba(0,0,0,.18),inset 16px 0 0 rgba(255,255,255,.12);color:#fdf3dc;text-align:center;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
+.book .ribbon{position:absolute;top:-8px;right:46px;width:22px;height:82px;background:var(--seal);clip-path:polygon(0 0,100% 0,100% 100%,50% 82%,0 100%)}
+.book .label{border:2px solid rgba(253,243,220,.55);padding:16px 24px 14px;border-radius:6px;background:rgba(0,0,0,.08);display:flex;flex-direction:column;align-items:center;gap:4px}
+
+/* การ์ดห้อง */
+.rooms{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:14px 10px}
+.roomcard{text-decoration:none;color:var(--ink);background:var(--paper);background-image:repeating-linear-gradient(transparent 0 19px,rgba(28,52,120,.14) 19px 20px);border-radius:3px;padding:12px 8px 10px;display:flex;flex-direction:column;align-items:center;gap:2px;box-shadow:0 6px 12px rgba(0,0,0,.3);transition:transform .15s}
+.roomcard:hover{transform:translateY(-3px)!important;color:var(--ink)}
+.roomcard b{font:400 22px/1.3 'Sriracha',cursive}
+.roomcard small{font-size:13px;color:var(--pencil)}
+.bar{display:block;width:100%;height:5px;border-radius:3px;background:rgba(28,52,120,.14);margin-top:6px;overflow:hidden}
+.bar>span{display:block;height:100%;background:var(--seal)}
+
+/* โพลารอยด์ */
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 12px}
+.wrap.wide .grid{grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:26px 16px}
+.pol{position:relative;text-decoration:none;color:var(--ink);background:var(--white);padding:9px 9px 12px;box-shadow:0 6px 14px rgba(0,0,0,.35);display:flex;flex-direction:column;gap:5px}
+a.pol:hover{color:var(--ink)}
+.pol .clip{position:absolute;top:-11px;left:18px;width:13px;height:34px;border:2.5px solid #8a8f98;border-bottom-color:transparent;border-radius:8px;z-index:2}
+.ph{position:relative;display:flex;align-items:flex-end;justify-content:center;aspect-ratio:4/5;background:#5f6f96;overflow:hidden}
+.ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.ph .none{align-self:center;color:var(--pencil);font-size:14px;text-align:center;padding:8px}
+.ph.empty{background:#ebe3d0}
+.noseal{position:absolute;top:6px;right:6px;min-width:30px;height:30px;padding:0 4px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#d0434b,var(--seal) 50%,var(--seal-dark));color:#fff;font-size:14px;display:flex;align-items:center;justify-content:center;z-index:1}
+.pol .full{font-size:15px;line-height:1.35}
+.pol .nick{font:400 18px/1.2 'Sriracha',cursive;color:var(--seal)}
+.pol .q{font-size:13px;line-height:1.5;color:var(--ink-soft);overflow-wrap:anywhere}
+.pol .q.none{color:var(--pencil)}
+.mine-tag{position:absolute;bottom:-12px;right:-6px;background:var(--gold);color:#2b2210;font-size:13px;padding:2px 10px;border-radius:4px;transform:rotate(-4deg);box-shadow:0 2px 6px rgba(0,0,0,.3)}
+.notes-tag{font-size:12px;color:var(--pencil)}
+.sil{width:78%;position:relative}
+
+/* ครูประจำชั้น */
+.tsec{display:flex;flex-direction:column;gap:16px}
+.tsec-h{color:#fff;text-align:center;font-size:26px;margin-top:4px}
+.tcards{display:flex;flex-wrap:wrap;justify-content:center;gap:22px 18px}
+.tpol{width:min(170px,calc(50% - 9px))}
+.ttag{align-self:flex-start;background:var(--gold);color:#2b2210;font-size:12px;padding:0 8px;border-radius:4px}
+.tmsg{padding:18px 18px 16px 46px;display:flex;flex-direction:column;gap:4px;transform:rotate(.4deg)}
+.tmsg-t{font-size:19px;line-height:1.7;color:var(--ink-soft);white-space:pre-wrap;overflow-wrap:anywhere}
+.wrap.wide .tsec.has-group{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);align-items:start}
+.wrap.wide .tsec.has-group>.tgroup{grid-row:span 3}
+.wrap.wide .has-group .tsec-h,.wrap.wide .has-group .tcards,.wrap.wide .has-group .tmsg{grid-column:2}
+.wrap.wide .tsec:not(.has-group) .tmsg{max-width:640px;width:100%;align-self:center}
+@media (max-width:760px){.wrap.wide .tsec.has-group{display:flex}}
+.students-h{color:#fff;text-align:center;font-size:26px;margin:10px 0 0}
+
+/* กระดาษโน้ตเพื่อน */
+.sticky{padding:12px 14px 10px;box-shadow:0 5px 10px rgba(0,0,0,.3);display:flex;flex-direction:column;gap:4px;color:#2b2a3a}
+.sticky .t{font:400 18px/1.5 'Sriracha',cursive;white-space:pre-wrap;overflow-wrap:anywhere}
+.sticky .f{font-size:13px;color:#4f4a3c;text-align:right}
+
+/* toast */
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#14203a;color:#fff;padding:10px 18px;border-radius:999px;font-size:15px;z-index:99;box-shadow:0 6px 18px rgba(0,0,0,.4);max-width:90vw;text-align:center}
+#toast.bad{background:var(--err)}
+
+/* ตาราง (หน้าครู) */
+.t{border-collapse:separate;border-spacing:0;overflow:clip;width:100%;min-width:560px;border-radius:8px;background:rgba(255,255,255,.55)}
+.t th,.t td{border-bottom:1px solid rgba(28,52,120,.15);padding:8px 10px;text-align:left;font-weight:400;vertical-align:middle}
+.t thead th{background:var(--ink);color:#fff;font-size:15px}
+.t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:0}
+.scroll-x{overflow-x:auto}
+
+.spin{display:inline-block;width:18px;height:18px;border:3px solid rgba(255,255,255,.35);border-top-color:currentColor;border-radius:50%;animation:spin .8s linear infinite;vertical-align:middle}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading{color:rgba(255,255,255,.8);text-align:center;padding:30px 0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+@media print{.no-print{display:none!important}}

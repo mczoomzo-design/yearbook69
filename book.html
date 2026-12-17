@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>หนังสือรุ่นของเรา</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Itim&family=Sriracha&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+.chip{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.1);border-radius:999px;padding:6px 14px 6px 6px;color:#fff;text-decoration:none}
+.chip:hover{color:#fff;background:rgba(255,255,255,.16)}
+.chip b{width:34px;height:34px;border-radius:50%;background:var(--gold);color:#2b2210;display:flex;align-items:center;justify-content:center;font-weight:400;font-size:15px}
+.big .ph{aspect-ratio:4/5}
+.big{padding:12px 12px 16px;gap:8px}
+.big .full{font-size:18px}
+.big .nick{font-size:26px}
+.big .msg{font:400 19px/1.55 'Sriracha',cursive;color:var(--ink-soft);white-space:pre-wrap;overflow-wrap:anywhere}
+.big .noseal{width:50px;height:50px;font:400 20px 'Sriracha',cursive;top:12px;right:12px}
+.status{font-size:14px;padding:2px 10px;border-radius:6px;border:2px solid;display:inline-block;transform:rotate(-3deg)}
+.status.pending{color:#8a5a00;border-color:#c99b2e}
+.status.approved{color:var(--ok);border-color:var(--ok)}
+.status.hidden{color:var(--err);border-color:var(--err)}
+.nav2{display:flex;justify-content:space-between;gap:8px}
+</style>
+</head>
+<body>
+<div class="wrap stack" id="app">
+  <div class="row between no-print">
+    <a class="chip" id="chip" href="#/"><b id="chipNo"></b><span style="font-size:15px;line-height:1.3"><span id="chipName"></span><br><span class="desk-muted" style="font-size:13px" id="chipRoom"></span></span></a>
+    <button class="back" id="logout" type="button" style="padding:0 6px">ออกจากระบบ</button>
+  </div>
+  <main id="view" class="stack" style="gap:18px"><div class="loading"><span class="spin"></span> กำลังเปิดหนังสือ...</div></main>
+</div>
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script>
+(function () {
+  const { $, $$, api, store, esc, toast, polaroid, photoUrl, ICON, SIL, TINTS, demoBar, C } = YB;
+  demoBar();
+  if (!store.get('yb_token')) { location.replace('index.html'); return; }
+  let ME = JSON.parse(store.get('yb_me') || 'null') || {};
+  let CFG = null;
+  const ROOMS = {};
+
+  function kick(err) {
+    if (err && err.code === 'AUTH') {
+      store.del('yb_token'); store.del('yb_me');
+      alert(err.message);
+      location.replace('index.html');
+      return true;
+    }
+    return false;
+  }
+  function showErr(err) { if (!kick(err)) $('#view').innerHTML = '<div class="paper plain"><p class="err">' + esc(err.message) + '</p><button class="btn line" onclick="location.reload()">ลองใหม่</button></div>'; }
+  function setChip() {
+    $('#chipNo').textContent = ME.no || '';
+    $('#chipName').textContent = 'สวัสดี ' + (ME.nickname || ME.fullName || '');
+    $('#chipRoom').textContent = ME.room ? ME.room + ' เลขที่ ' + ME.no : '';
+  }
+  setChip();
+  $('#logout').onclick = () => { if (confirm('ออกจากระบบ? ต้องใช้รหัสอีกครั้งเพื่อเข้าใหม่')) { store.del('yb_token'); store.del('yb_me'); location.href = 'index.html'; } };
+
+  const enc = encodeURIComponent;
+  async function loadRoom(room, fresh) {
+    if (!ROOMS[room] || fresh) ROOMS[room] = await api('roomS', { room });
+    return ROOMS[room];
+  }
+
+  /* ---------- หน้าปก + เลือกห้อง ---------- */
+  function viewRooms() {
+    const groups = {};
+    CFG.rooms.forEach(r => { const lv = (r.room.match(/^ม\.\d+/) || ['ห้องอื่น'])[0]; (groups[lv] = groups[lv] || []).push(r); });
+    let html = '<div class="book" style="height:290px;margin:6px 10px 0;transform:rotate(-1.2deg)"><div class="ribbon"></div>' +
+      '<div class="label"><div style="font-size:14px;letter-spacing:2px;opacity:.85">ปีการศึกษา ' + esc(CFG.year) + '</div><h1 style="font-size:40px">หนังสือรุ่น</h1><div style="font-size:15px">' + esc(Object.keys(groups).join(' และ ')) + '</div></div>' +
+      '<div style="font-size:14px;opacity:.85">' + esc(CFG.school) + '</div></div>' +
+      '<a class="btn" style="align-self:center;min-height:48px;padding:0 22px" href="#/p/' + enc(ME.room) + '/' + ME.no + '">' + ICON.heart + ' ไปที่รูปของฉัน · เขียนข้อความ</a>';
+    Object.keys(groups).forEach(lv => {
+      html += '<section class="stack" style="gap:12px"><h2 class="center" style="color:#fff;margin-top:10px">' + esc(lv) + '</h2>' +
+        '<div class="rooms">' + groups[lv].map((r, i) => {
+          const pct = r.total ? Math.round(r.wrote / r.total * 100) : 0;
+          return '<a class="roomcard" style="transform:rotate(' + ((i % 3) - 1) * 1.4 + 'deg)" href="#/room/' + enc(r.room) + '"><b>' + esc(r.room.replace(/^ม\./, '')) + '</b><small>' + r.photos + ' รูป</small>' +
+            '<span class="bar"><span style="width:' + pct + '%"></span></span><small style="font-size:12px">เขียนแล้ว ' + r.wrote + '/' + r.total + '</small></a>';
+        }).join('') + '</div></section>';
+    });
+    html += '<div class="center desk-muted" style="font-size:13px">แถบสีแดงคือจำนวนเพื่อนที่เขียนข้อความใต้รูปตัวเองแล้ว</div>' +
+      '<a class="btn ghost" style="align-self:center" href="download.html">' + ICON.down + ' เก็บเป็น PDF หรือรูปภาพ</a>';
+    $('#view').innerHTML = html;
+  }
+
+  /* ---------- รูปทั้งห้อง ---------- */
+  async function viewRoom(room) {
+    const d = await loadRoom(room);
+    const n = d.students.length, photos = d.students.filter(s => s.photo).length, wrote = d.students.filter(s => s.message).length;
+    let html = '<a class="back" href="#/">' + ICON.back + 'ทุกห้อง</a>' +
+      '<div class="paper tilt-l stack" style="gap:6px;padding:18px 18px 16px 40px;background-image:linear-gradient(90deg,transparent 28px,var(--margin) 28px,var(--margin) 29.5px,transparent 29.5px),repeating-linear-gradient(transparent 0 35px,var(--line) 35px 36px)">' +
+      '<div class="muted" style="font-size:14px">หนังสือรุ่น ' + esc(CFG.year) + '</div><h1>ห้อง ' + esc(room) + '</h1>' +
+      '<div style="font-size:15px;color:var(--ink-soft)">นักเรียน ' + n + ' คน · มีรูปแล้ว ' + photos + ' · เขียนข้อความแล้ว ' + wrote + ' คน</div>' +
+      '<label for="find" class="lbl" style="margin-top:4px">ค้นหา</label><input id="find" class="field" placeholder="ค้นหาชื่อ ชื่อเล่น หรือเลขที่"></div>' +
+      '<div class="row" style="justify-content:center">' +
+      (room === ME.room ? '<a class="btn ghost" style="border-color:var(--gold);color:var(--gold)" href="#/p/' + enc(room) + '/' + ME.no + '">ข้ามไปรูปของฉัน · เลขที่ ' + ME.no + '</a>' : '') +
+      '<a class="btn" href="download.html?room=' + enc(room) + '">' + ICON.down + 'เก็บเป็น PDF หรือรูปภาพ</a></div>' +
+      YB.teacherSection(room, d.info) +
+      (d.info && (d.info.teacher1 || d.info.teacher2 || d.info.group) ? '<h2 class="students-h">นักเรียน ' + n + ' คน</h2>' : '') +
+      '<div class="grid" id="grid" style="margin-top:6px">' + d.students.map(s => polaroid(s, { href: '#/p/' + enc(room) + '/' + s.no, showStatus: true })).join('') + '</div>' +
+      '<p class="center desk-muted" id="nores" hidden>ไม่พบชื่อที่ค้นหา</p>' +
+      '<p class="center desk-muted" style="font-size:14px">แตะรูปเพื่อดูภาพใหญ่และข้อความของเพื่อน</p>';
+    $('#view').innerHTML = html;
+    $('#find').addEventListener('input', e => {
+      const q = e.target.value.trim().toLowerCase();
+      let shown = 0;
+      $$('#grid .pol').forEach(p => { const ok = !q || p.dataset.name.includes(q); p.hidden = !ok; if (ok) shown++; });
+      $('#nores').hidden = shown > 0;
+    });
+  }
+
+  /* ---------- รูปใหญ่ + ข้อความ ---------- */
+  async function viewPerson(room, no) {
+    const d = await loadRoom(room);
+    const i = d.students.findIndex(s => s.no === no);
+    const s = d.students[i];
+    if (!s) { $('#view').innerHTML = '<a class="back" href="#/room/' + enc(room) + '">' + ICON.back + 'ห้อง ' + esc(room) + '</a><p class="on-desk">ไม่พบนักเรียนเลขที่ ' + no + '</p>'; return; }
+    const mine = !!s.mine;
+    const prev = d.students[i - 1], next = d.students[i + 1];
+    const pid = s.photo || s.thumb;
+    let html = '<div class="row between"><a class="back" href="#/room/' + enc(room) + '">' + ICON.back + 'ห้อง ' + esc(room) + '</a>' +
+      '<div class="nav2">' + (prev ? '<a class="btn ghost small" href="#/p/' + enc(room) + '/' + prev.no + '" aria-label="คนก่อนหน้า">← ' + prev.no + '</a>' : '') +
+      (next ? '<a class="btn ghost small" href="#/p/' + enc(room) + '/' + next.no + '" aria-label="คนถัดไป">' + next.no + ' →</a>' : '') + '</div></div>' +
+      '<div class="pol big" style="transform:rotate(-1deg)"><span class="clip" aria-hidden="true" style="left:40px"></span>' +
+      (pid ? '<span class="ph" style="background:' + TINTS[no % 4] + '"><img alt="รูปของ ' + esc(s.fullName) + '" src="' + esc(photoUrl(pid, 1200)) + '" onerror="this.remove()">' + SIL + '<span class="noseal">' + no + '</span></span>'
+        : '<span class="ph empty"><span class="none">ยังไม่มีรูป รอคุณครูแปะ</span><span class="noseal">' + no + '</span></span>') +
+      '<div class="row between" style="align-items:baseline"><span class="nick">' + esc(s.nickname || '') + '</span><span class="muted" style="font-size:14px">' + esc(room) + ' · เลขที่ ' + no + '</span></div>' +
+      '<div class="full">' + esc(s.fullName) + '</div>' +
+      '<div class="msg" id="shownMsg">' + (s.message ? esc(s.message) : '<span class="muted" style="font:15px Itim">ยังไม่ได้เขียนข้อความ</span>') + '</div></div>';
+    if (mine) {
+      html += '<div class="row" style="justify-content:center"><a class="btn ghost" href="download.html?scope=person&room=' + enc(room) + '&no=' + no + '">' + ICON.down + 'บันทึกรูปของฉัน</a></div>';
+      if (CFG.open) {
+        html += '<form class="paper tilt-r stack" id="msgForm" style="gap:8px">' +
+          '<h2>ข้อความใต้รูปของฉัน</h2>' +
+          '<label class="lbl" for="msg" style="line-height:1.6">เขียนถึงเพื่อน ๆ ครู หรือตัวเองในอนาคตก็ได้ ข้อความนี้จะอยู่ใต้รูปในหนังสือรุ่น</label>' +
+          '<textarea id="msg" class="field" maxlength="' + CFG.msgMax + '" placeholder="เช่น ขอบคุณที่ทำให้ 3 ปีนี้ไม่น่าเบื่อเลย">' + esc(s.message || '') + '</textarea>' +
+          '<div class="row between" style="flex-wrap:nowrap"><div class="muted" style="font-size:14px;line-height:1.5"><span id="cnt">0</span> / ' + CFG.msgMax + ' ตัวอักษร<br><span id="stat"></span></div>' +
+          '<button class="seal" id="saveMsg" type="submit" style="width:84px;height:84px;font-size:19px" aria-label="บันทึกข้อความ">บันทึก</button></div>' +
+          '<div class="err" id="msgErr" role="alert"></div>' +
+          (CFG.moderate ? '<div class="note-box">คุณครูตรวจข้อความทุกข้อความก่อนขึ้นในหนังสือรุ่น เขียนให้สุภาพนะ</div>' : '') + '</form>';
+      } else html += '<div class="paper plain"><p style="margin:0">ตอนนี้ปิดการแก้ข้อความแล้ว</p></div>';
+    }
+    html += '<section class="stack" id="notesBox" style="gap:14px"><h2 class="center" style="color:#fff;margin-top:8px">เพื่อน ๆ เขียนถึง' + esc(s.nickname || s.fullName) + '</h2>' +
+      '<div class="stack" id="notes" style="gap:14px"><div class="loading" style="padding:8px"><span class="spin"></span></div></div>';
+    if (!mine && CFG.allowNotes && CFG.open) {
+      html += '<form class="paper plain stack" id="noteForm" style="gap:8px;background:#fbe9a8">' +
+        '<label for="noteText" style="font-size:16px">เขียนถึง' + esc(s.nickname || s.fullName) + '</label>' +
+        '<textarea id="noteText" class="box-field" rows="3" maxlength="' + CFG.noteMax + '" placeholder="เขียนอะไรดี ๆ ให้เพื่อน"></textarea>' +
+        '<div class="row between"><span class="muted" style="font-size:13px">' + (CFG.moderate ? 'ข้อความจะขึ้นให้เพื่อนเห็นหลังครูตรวจ' : '') + '</span>' +
+        '<button class="btn red" id="sendNote" type="submit">ส่งข้อความ</button></div><div class="err" id="noteErr" role="alert"></div></form>';
+    } else if (mine) html += '<div class="center desk-muted" style="font-size:14px">อยากเขียนถึงเพื่อน แตะที่รูปของเพื่อนแล้วเขียนได้เลย</div>';
+    html += '</section>';
+    $('#view').innerHTML = html;
+    window.scrollTo(0, 0);
+
+    if (mine && CFG.open) {
+      const setStat = () => {
+        $('#cnt').textContent = $('#msg').value.length;
+        const st = { pending: ['pending', 'รอครูตรวจ'], approved: ['approved', 'ขึ้นในหนังสือแล้ว'], hidden: ['hidden', 'ครูซ่อนข้อความนี้ ลองเขียนใหม่'] }[s.msgStatus];
+        $('#stat').innerHTML = st ? '<span class="status ' + st[0] + '">' + st[1] + '</span>' : '';
+      };
+      setStat();
+      $('#msg').addEventListener('input', () => { $('#cnt').textContent = $('#msg').value.length; });
+      $('#msgForm').addEventListener('submit', async e => {
+        e.preventDefault();
+        $('#saveMsg').disabled = true; $('#msgErr').textContent = '';
+        try {
+          const r = await api('saveMessage', { text: $('#msg').value });
+          ME = Object.assign(ME, r.me); store.set('yb_me', JSON.stringify(ME));
+          s.message = r.me.message; s.msgStatus = r.me.msgStatus;
+          $('#shownMsg').innerHTML = s.message ? esc(s.message) : '<span class="muted" style="font:15px Itim">ยังไม่ได้เขียนข้อความ</span>';
+          setStat(); toast('บันทึกข้อความแล้ว');
+        } catch (err) { if (!kick(err)) $('#msgErr').textContent = err.message; }
+        $('#saveMsg').disabled = false;
+      });
+    }
+    if ($('#noteForm')) $('#noteForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const text = $('#noteText').value.trim();
+      if (!text) { $('#noteErr').textContent = 'ยังไม่ได้เขียนข้อความ'; return; }
+      $('#sendNote').disabled = true; $('#noteErr').textContent = '';
+      try { await api('addNote', { room, no, text }); $('#noteText').value = ''; toast(CFG.moderate ? 'ส่งแล้ว รอครูตรวจก่อนขึ้นให้เพื่อนเห็น' : 'ส่งข้อความแล้ว'); loadNotes(room, no); }
+      catch (err) { if (!kick(err)) $('#noteErr').textContent = err.message; }
+      $('#sendNote').disabled = false;
+    });
+    loadNotes(room, no);
+  }
+
+  const NOTE_BG = ['#fbe9a8', '#cfe6dc', '#f3d2cf', '#dfe4f3'];
+  async function loadNotes(room, no) {
+    try {
+      const r = await api('notes', { room, no });
+      if (!$('#notes')) return;
+      $('#notes').innerHTML = r.notes.length ? r.notes.map((n, i) =>
+        '<div class="sticky" style="background:' + NOTE_BG[i % 4] + ';transform:rotate(' + ((i % 3) - 1) * .8 + 'deg)">' +
+        '<div class="t">' + esc(n.text) + '</div><div class="f">— ' + esc(n.fromName) + ' ' + esc(n.fromRoom) + ' เลขที่ ' + n.fromNo + '</div>' +
+        (n.mine ? '<div class="row between" style="font-size:13px"><span>' + (n.pending ? 'รอครูตรวจ' : 'ข้อความของเรา') + '</span><button class="btn line small" data-del="' + esc(n.id) + '" type="button">ลบ</button></div>' : '') + '</div>'
+      ).join('') : '<p class="center desk-muted" style="margin:0">ยังไม่มีใครเขียนถึง</p>';
+      $$('#notes [data-del]').forEach(b => b.onclick = async () => {
+        if (!confirm('ลบข้อความนี้?')) return;
+        b.disabled = true;
+        try { await api('deleteNote', { id: b.dataset.del }); loadNotes(room, no); } catch (err) { if (!kick(err)) toast(err.message, true); b.disabled = false; }
+      });
+    } catch (err) { if (!kick(err) && $('#notes')) $('#notes').innerHTML = '<p class="err">' + esc(err.message) + '</p>'; }
+  }
+
+  async function route() {
+    const h = decodeURIComponent(location.hash.replace(/^#\/?/, ''));
+    try {
+      let m;
+      if ((m = h.match(/^p\/(.+)\/(\d+)$/))) await viewPerson(m[1], Number(m[2]));
+      else if ((m = h.match(/^room\/(.+)$/))) { await viewRoom(m[1]); }
+      else viewRooms();
+    } catch (err) { showErr(err); }
+  }
+
+  (async function boot() {
+    try {
+      const [cfg, me] = await Promise.all([api('config'), api('me')]);
+      CFG = cfg; ME = me.me; store.set('yb_me', JSON.stringify(ME)); setChip();
+      window.addEventListener('hashchange', route);
+      route();
+    } catch (err) { showErr(err); }
+  })();
+})();
+</script>
+</body>
+</html>

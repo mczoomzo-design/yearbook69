@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>หนังสือรุ่น · ใส่รหัส</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Itim&family=Sriracha&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+.code-in{font-size:30px;letter-spacing:6px;text-transform:uppercase}
+.code-in::placeholder{letter-spacing:4px}
+</style>
+</head>
+<body>
+<div class="wrap stack" style="padding-top:34px;gap:22px">
+  <div class="center desk-muted" id="school" style="font-size:15px"></div>
+
+  <form class="paper tilt-l stack" id="form" style="gap:14px;padding-top:30px" novalidate>
+    <div class="row between" style="align-items:flex-start;flex-wrap:nowrap">
+      <h1 style="margin-top:6px">หนังสือรุ่น<br>ของเรา</h1>
+      <div class="stamp" aria-hidden="true"><div>
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"><path d="M4 5.5C6.5 4.5 9.5 4.5 12 6c2.5-1.5 5.5-1.5 8-.5V19c-2.5-1-5.5-1-8 .5-2.5-1.5-5.5-1.5-8-.5z"/><path d="M12 6v13.5"/></svg>
+        <span id="stampYear">รุ่น 2569</span></div></div>
+    </div>
+    <p style="margin:0;font-size:16px;line-height:2.25;color:var(--ink-soft)">ใส่รหัสที่คุณครูแจกให้ เพื่อเปิดดูรูปของทุกห้อง และเขียนข้อความใต้รูปของตัวเอง</p>
+    <label class="lbl" for="code">รหัสนักเรียน</label>
+    <input id="code" class="field code-in" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="K7Q-4PX">
+    <div class="muted" style="font-size:14px;line-height:1.6">รหัสอยู่บนบัตรเล็ก ๆ ที่คุณครูแจก ใช้ได้คนละ 1 รหัส อย่าบอกต่อให้เพื่อนนะ</div>
+    <div class="err" id="err" role="alert"></div>
+    <div class="row" style="justify-content:flex-end;gap:14px">
+      <div class="muted" style="font-size:15px;text-align:right">กดตราประทับ<br>เพื่อเปิดหนังสือ</div>
+      <button class="seal" id="go" type="submit" aria-label="เปิดหนังสือรุ่น">เปิด</button>
+    </div>
+  </form>
+
+  <div class="stack center desk-muted" style="gap:10px;font-size:14px;align-items:center">
+    <a class="btn" id="resume" href="book.html" hidden></a>
+    <div>ยังไม่ได้รหัส? ติดต่อคุณครูประจำชั้นของห้องตัวเอง</div>
+    <a class="btn ghost" href="public.html">ดูหนังสือรุ่นแบบบุคคลทั่วไป (ไม่ต้องใส่รหัส)</a>
+    <a href="teacher.html" style="color:var(--gold);font-size:15px;min-height:44px;display:inline-flex;align-items:center">สำหรับคุณครู เข้าห้องครู →</a>
+  </div>
+</div>
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script>
+(function () {
+  const { $, api, store, C, demoBar, DEMO } = YB;
+  demoBar();
+  $('#school').textContent = (C.SCHOOL || '') + ' · ปีการศึกษา ' + (C.YEAR || '');
+  $('#stampYear').textContent = 'รุ่น ' + (C.YEAR || '');
+  if (DEMO) $('#code').placeholder = 'K7Q-4PX';
+  const me = JSON.parse(store.get('yb_me') || 'null');
+  if (store.get('yb_token') && me) { $('#resume').hidden = false; $('#resume').textContent = 'กลับไปหนังสือรุ่นของ ' + (me.nickname || me.fullName); }
+
+  $('#code').addEventListener('input', e => {
+    const v = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+    e.target.value = v.length > 3 ? v.slice(0, 3) + '-' + v.slice(3) : v;
+    $('#err').textContent = '';
+  });
+  async function go(e) {
+    if (e) e.preventDefault();
+    const code = $('#code').value;
+    if (code.replace(/-/g, '').length !== 6) { $('#err').textContent = 'รหัสต้องมี 6 ตัว เช่น K7Q-4PX'; return; }
+    $('#go').disabled = true; $('#go').innerHTML = '<span class="spin"></span>';
+    try {
+      const r = await api('login', { code });
+      store.set('yb_token', r.token); store.set('yb_me', JSON.stringify(r.me));
+      location.href = 'book.html';
+    } catch (err) {
+      $('#err').textContent = err.message;
+      $('#go').disabled = false; $('#go').textContent = 'เปิด';
+    }
+  }
+  $('#form').addEventListener('submit', go);
+  // สแกน QR บนบัตรรหัส: index.html?code=K7Q4PX
+  const q = new URLSearchParams(location.search).get('code');
+  if (q) { $('#code').value = q; $('#code').dispatchEvent(new Event('input')); history.replaceState(null, '', location.pathname); go(); }
+})();
+</script>
+</body>
+</html>

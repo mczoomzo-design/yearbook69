@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>เก็บหนังสือรุ่นเป็น PDF หรือรูปภาพ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Itim&family=Sriracha&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+.choices{display:grid;gap:8px}
+.choice{min-height:64px;border-radius:10px;border:2px solid rgba(28,52,120,.3);background:rgba(255,255,255,.5);color:var(--ink);cursor:pointer;padding:6px 4px;font-size:15px;line-height:1.3}
+.choice small{display:block;font-size:12px;opacity:.85}
+.choice[aria-pressed="true"]{border-color:var(--seal);background:var(--seal);color:#fff}
+.kid{position:relative;min-height:52px;border-radius:8px;border:2px solid rgba(28,52,120,.25);background:rgba(255,255,255,.5);color:var(--ink);cursor:pointer;padding:4px;font-size:14px;line-height:1.25}
+.kid small{display:block;font-size:12px;color:var(--pencil)}
+.kid[aria-pressed="true"]{border-color:var(--seal);background:#fbe3dc}
+.kid[aria-pressed="true"]::after{content:"✓";position:absolute;top:-8px;right:-6px;width:22px;height:22px;border-radius:50%;background:var(--seal);color:#fff;font-size:13px;line-height:22px;text-align:center}
+.thumb{flex:none;width:70px;height:88px;border-radius:2px 6px 6px 2px;box-shadow:0 4px 8px rgba(0,0,0,.25),inset 5px 0 0 rgba(0,0,0,.15);display:flex;align-items:center;justify-content:center;text-align:center;font:400 13px/1.2 'Sriracha',cursive;padding:4px}
+.prog{height:10px;border-radius:6px;background:rgba(28,52,120,.15);overflow:hidden}
+.prog>span{display:block;height:100%;width:0;background:var(--seal);transition:width .3s}
+</style>
+</head>
+<body>
+<div class="wrap stack">
+  <a class="back" id="back" href="index.html"></a>
+  <div class="paper tilt-l stack" style="gap:18px;background-image:linear-gradient(90deg,transparent 34px,var(--margin) 34px,var(--margin) 35.5px,transparent 35.5px)">
+    <h1>เก็บหนังสือรุ่นไว้เป็นไฟล์</h1>
+
+    <div class="stack" style="gap:8px">
+      <div>1. เก็บของใคร</div>
+      <div class="choices" style="grid-template-columns:repeat(3,minmax(0,1fr))" id="scopes">
+        <button type="button" class="choice" data-scope="room">ทั้งห้อง<small>ทุกคนในห้อง</small></button>
+        <button type="button" class="choice" data-scope="person">รายคน<small>เลือก 1 คน</small></button>
+        <button type="button" class="choice" data-scope="group">กลุ่มเพื่อน<small>เลือกหลายคน</small></button>
+      </div>
+    </div>
+
+    <div class="stack" style="gap:8px">
+      <label for="room">2. ห้อง</label>
+      <select id="room" class="field" style="font-size:20px;min-height:44px"></select>
+    </div>
+
+    <div class="stack" id="peopleBox" style="gap:8px" hidden>
+      <div id="peopleTitle">3. เลือกคน</div>
+      <input id="pfind" class="field" style="font-size:16px" placeholder="ค้นหาชื่อหรือเลขที่" aria-label="ค้นหาชื่อหรือเลขที่">
+      <div class="choices" style="grid-template-columns:repeat(3,minmax(0,1fr));max-height:340px;overflow:auto;padding:10px 8px 4px" id="kids"></div>
+      <div class="muted" style="font-size:13px" id="pickHint"></div>
+    </div>
+
+    <div class="stack" style="gap:8px">
+      <div id="fmtTitle">3. แบบไฟล์</div>
+      <div class="choices" style="grid-template-columns:repeat(2,minmax(0,1fr))" id="fmts">
+        <button type="button" class="choice" data-fmt="pdf" style="font-size:16px">PDF หนังสือรุ่น<small>พิมพ์ A4 ได้</small></button>
+        <button type="button" class="choice" data-fmt="img" style="font-size:16px">รูปภาพ JPG<small>แชร์ลงโซเชียลได้</small></button>
+      </div>
+    </div>
+
+    <div class="row" style="flex-wrap:nowrap;gap:14px;background:rgba(255,255,255,.55);border-radius:10px;padding:12px">
+      <div class="thumb" id="thumb" aria-hidden="true"></div>
+      <div class="stack" style="gap:2px"><div style="font-size:17px" id="sumTitle"></div><div style="font-size:14px;color:var(--ink-soft);line-height:1.5" id="sumText"></div></div>
+    </div>
+
+    <button type="button" class="btn red" id="go" style="min-height:56px;font-size:19px"></button>
+    <div class="stack" id="progBox" style="gap:6px" hidden>
+      <div class="prog"><span id="bar"></span></div>
+      <div class="muted" style="font-size:14px" id="progText"></div>
+    </div>
+    <div class="err" id="err" role="alert"></div>
+    <div class="stack" id="done" style="gap:10px;align-items:center" hidden>
+      <div class="stampok" style="align-self:center">สร้างไฟล์เสร็จแล้ว ✓</div>
+      <div class="row" style="justify-content:center">
+        <a class="btn" id="save" href="#">บันทึกลงเครื่อง</a>
+        <button type="button" class="btn line" id="share" hidden>แชร์</button>
+      </div>
+      <div class="muted center" style="font-size:13px" id="doneText"></div>
+    </div>
+    <div class="note-box">ไฟล์สร้างจากรูปและข้อความล่าสุด มีชื่อ-นามสกุล ชื่อเล่น และข้อความใต้รูปที่ครูตรวจแล้ว ส่วนข้อความที่เพื่อนเขียนถึงกันจะไม่อยู่ในไฟล์ ห้องที่มีหลายคนอาจใช้เวลาสร้าง 1–2 นาที อย่าปิดหน้านี้ระหว่างสร้าง</div>
+  </div>
+</div>
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script src="render.js"></script>
+<script>
+(function () {
+  const { $, $$, api, esc, store, ICON, demoBar } = YB;
+  demoBar();
+  const P = new URLSearchParams(location.search);
+  const ME = store.get('yb_token') ? JSON.parse(store.get('yb_me') || 'null') : null;
+  $('#back').innerHTML = ICON.back + 'กลับ';
+  $('#back').href = ME ? 'book.html' : 'public.html';
+  if (document.referrer && new URL(document.referrer).origin === location.origin) $('#back').onclick = e => { e.preventDefault(); history.back(); };
+
+  const st = { scope: P.get('scope') || 'room', fmt: P.get('fmt') || 'pdf', room: P.get('room') || (ME && ME.room) || '', picked: [], kids: [] };
+  if (P.get('no')) st.picked = [Number(P.get('no'))];
+  else if (ME && st.scope !== 'room' && st.room === ME.room) st.picked = [ME.no];
+  let busy = false, result = null;
+
+  function render() {
+    $$('#scopes .choice').forEach(b => b.setAttribute('aria-pressed', b.dataset.scope === st.scope));
+    $$('#fmts .choice').forEach(b => b.setAttribute('aria-pressed', b.dataset.fmt === st.fmt));
+    const pick = st.scope !== 'room';
+    $('#peopleBox').hidden = !pick;
+    $('#fmtTitle').textContent = (pick ? 4 : 3) + '. แบบไฟล์';
+    $('#peopleTitle').textContent = st.scope === 'person' ? '3. เลือกคน (แตะ 1 คน)' : '3. เลือกเพื่อนในกลุ่ม (แตะได้หลายคน)';
+    $('#pickHint').textContent = st.scope === 'group' ? 'เลือกได้ 2–12 คน · เลือกแล้ว ' + st.picked.length + ' คน' : '';
+    $$('#kids .kid').forEach(b => b.setAttribute('aria-pressed', st.picked.includes(Number(b.dataset.no))));
+    const n = st.kids.length, chosen = st.kids.filter(k => st.picked.includes(k.no));
+    const who = chosen.map(k => k.nickname || k.fullName).join(', ');
+    let title, text, tt, bg = '#9c7745', fg = '#fdf3dc';
+    if (st.scope === 'room') {
+      const pages = YBRender.roomPages(n);
+      title = 'ห้อง ' + st.room + ' ทั้งห้อง';
+      text = st.fmt === 'pdf' ? 'PDF ' + pages + ' หน้า A4 · ปก หน้าห้อง นักเรียน ' + n + ' คน หน้าลายเซ็น ปกหลัง' : 'รูปภาพ ' + pages + ' ไฟล์ แยกตามหน้า รวมใส่ไฟล์ .zip';
+      tt = 'หนังสือรุ่น ' + st.room;
+    } else if (st.scope === 'person') {
+      title = chosen.length ? 'การ์ดของ ' + who : 'ยังไม่ได้เลือกคน';
+      text = st.fmt === 'pdf' ? 'PDF 1 หน้า A4 · รูปใหญ่ ชื่อ-นามสกุล และข้อความ' : 'รูปภาพ 1 ไฟล์ ขนาด 1080 × 1350 เหมาะกับโพสต์ลงโซเชียล';
+      tt = who || 'เลือกคน'; bg = '#fffdf8'; fg = '#1c3478';
+    } else {
+      title = 'กลุ่มเพื่อน ' + chosen.length + ' คน';
+      text = (who ? who + ' · ' : '') + (st.fmt === 'pdf' ? 'PDF 1 หน้า A4' : 'รูปภาพ 1 ไฟล์ ขนาด 1080 × 1350');
+      tt = 'แก๊งเรา ' + chosen.length + ' คน'; bg = '#f6efdf'; fg = '#a3242b';
+    }
+    $('#sumTitle').textContent = title; $('#sumText').textContent = text;
+    $('#thumb').textContent = tt; $('#thumb').style.background = bg; $('#thumb').style.color = fg;
+    $('#go').innerHTML = ICON.down + (st.fmt === 'pdf' ? 'สร้างไฟล์ PDF' : 'สร้างรูปภาพ');
+    $('#go').disabled = busy || !st.room || (st.scope === 'person' && chosen.length !== 1) || (st.scope === 'group' && (chosen.length < 2 || chosen.length > 12));
+  }
+
+  async function loadKids() {
+    $('#kids').innerHTML = '<div class="muted" style="grid-column:1/-1">กำลังโหลดรายชื่อ...</div>';
+    st.kids = [];
+    render();
+    try {
+      const r = await api('room', { room: st.room });
+      st.kids = r.students;
+      st.picked = st.picked.filter(no => st.kids.some(k => k.no === no));
+      $('#kids').innerHTML = st.kids.map(k => '<button type="button" class="kid" data-no="' + k.no + '" data-name="' + esc((k.fullName + ' ' + k.nickname + ' ' + k.no).toLowerCase()) + '"><small>เลขที่ ' + k.no + '</small>' + esc(k.nickname || k.fullName) + '</button>').join('');
+      $$('#kids .kid').forEach(b => b.onclick = () => {
+        const no = Number(b.dataset.no);
+        if (st.scope === 'person') st.picked = [no];
+        else if (st.picked.includes(no)) st.picked = st.picked.filter(x => x !== no);
+        else if (st.picked.length < 12) st.picked.push(no);
+        clearResult(); render();
+      });
+      filterKids();
+    } catch (err) { $('#kids').innerHTML = '<div class="err" style="grid-column:1/-1">' + esc(err.message) + '</div>'; }
+    render();
+  }
+  function filterKids() { const q = $('#pfind').value.trim().toLowerCase(); $$('#kids .kid').forEach(b => { b.hidden = !!q && !b.dataset.name.includes(q); }); }
+  $('#pfind').addEventListener('input', filterKids);
+
+  function clearResult() {
+    if (result && result.url) URL.revokeObjectURL(result.url);
+    result = null; $('#done').hidden = true; $('#err').textContent = '';
+  }
+
+  $$('#scopes .choice').forEach(b => b.onclick = () => {
+    st.scope = b.dataset.scope;
+    if (st.scope === 'person' && st.picked.length !== 1) st.picked = ME && ME.room === st.room ? [ME.no] : st.picked.slice(0, 1);
+    clearResult(); render();
+  });
+  $$('#fmts .choice').forEach(b => b.onclick = () => { st.fmt = b.dataset.fmt; clearResult(); render(); });
+  $('#room').onchange = () => { st.room = $('#room').value; st.picked = ME && ME.room === st.room && st.scope === 'person' ? [ME.no] : []; clearResult(); loadKids(); };
+
+  $('#go').onclick = async () => {
+    clearResult(); busy = true; render();
+    $('#progBox').hidden = false;
+    const prog = (text, p) => { $('#progText').textContent = text; $('#bar').style.width = Math.round(p * 100) + '%'; };
+    try {
+      const res = await YBRender.build({ scope: st.scope, fmt: st.fmt, room: st.room, nos: st.picked }, prog);
+      prog('เสร็จแล้ว', 1);
+      result = res; res.url = URL.createObjectURL(res.blob);
+      $('#save').href = res.url; $('#save').download = res.name;
+      $('#save').innerHTML = ICON.down + 'บันทึกลงเครื่อง';
+      $('#doneText').textContent = res.name + ' · ' + (res.blob.size / 1048576).toFixed(1) + ' MB';
+      const file = new File([res.blob], res.name, { type: res.type });
+      $('#share').hidden = !(navigator.canShare && navigator.canShare({ files: [file] }));
+      $('#share').onclick = () => navigator.share({ files: [file], title: res.name }).catch(() => { });
+      $('#done').hidden = false;
+      $('#save').click();
+    } catch (err) {
+      $('#err').textContent = err.message || String(err);
+    }
+    busy = false; $('#progBox').hidden = true; render();
+  };
+  window.addEventListener('beforeunload', e => { if (busy) { e.preventDefault(); e.returnValue = ''; } });
+
+  api('config').then(cfg => {
+    if (!cfg.rooms.length) { $('#err').textContent = 'ยังไม่มีรายชื่อนักเรียนในระบบ'; return; }
+    $('#room').innerHTML = cfg.rooms.map(r => '<option>' + esc(r.room) + '</option>').join('');
+    if (!cfg.rooms.some(r => r.room === st.room)) st.room = cfg.rooms[0].room;
+    $('#room').value = st.room;
+    loadKids();
+  }).catch(err => { $('#err').textContent = err.message; });
+  render();
+})();
+</script>
+</body>
+</html>
