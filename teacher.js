@@ -265,6 +265,7 @@
       catch (err) { handle(err); b.disabled = false; }
     });
   }
+  const TRAIN = '<svg viewBox="0 0 26 17"><path d="M3 3h14a6 6 0 0 1 6 6v3H3z" fill="#7d1f26"/><rect x="5" y="5" width="4" height="3" fill="#f4ead3"/><rect x="11" y="5" width="4" height="3" fill="#f4ead3"/><path d="M17 5h2.5a3 3 0 0 1 2.5 3H17z" fill="#f4ead3"/><circle cx="7" cy="14" r="2" fill="#2a2622"/><circle cx="17" cy="14" r="2" fill="#2a2622"/><rect x="1" y="12" width="24" height=".8" fill="#2a2622"/></svg>';
   let qrLoad;
   function loadQr() {
     if (!qrLoad) qrLoad = new Promise(res => { const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js'; s.onload = () => res(true); s.onerror = () => { qrLoad = null; res(false); }; document.head.appendChild(s); });
@@ -277,11 +278,19 @@
     $('#printArea').innerHTML = st.map(s => {
       let qr = '';
       if (hasQr && window.qrcode) { try { const q = qrcode(0, 'M'); q.addData(base + '?code=' + s.code.replace('-', '')); q.make(); qr = '<img alt="" src="' + q.createDataURL(4, 0) + '">'; } catch (e) { } }
-      return '<div class="card"><div><div style="flex:1;display:flex;flex-direction:column;gap:1px;font-family:Itim,sans-serif;color:#1c3478">' +
-        '<div style="font-size:11px;color:#6b6457">หนังสือรุ่น ' + esc(C.YEAR) + ' · ' + esc(C.SCHOOL) + '</div>' +
-        '<div style="font-size:15px;line-height:1.3">' + esc(s.fullName) + '</div>' +
-        '<div style="font-size:12px;color:#4a5c93">' + esc(S.room) + ' · เลขที่ ' + s.no + (s.nickname ? ' · ' + esc(s.nickname) : '') + '</div>' +
-        '<div class="cd">' + esc(s.code) + '</div><div style="font-size:10px;color:#6b6457">' + esc(base.replace(/^https?:\/\//, '')) + '</div></div>' + qr + '</div></div>';
+      const nick = s.nickname ? ' (' + esc(s.nickname) + ')' : '';
+      return '<div class="card"><div class="tk">' +
+        '<div class="tk-main"><div class="tk-top"><span>LAST TRAIN · ขบวนสุดท้าย</span><b>รุ่น ' + esc(C.YEAR) + '</b></div>' +
+        '<div class="tk-body"><div class="tk-route"><div><small>จากสถานี</small><b>' + esc(S.room) + '</b></div>' +
+        '<span class="tk-rail" aria-hidden="true">' + TRAIN + '</span>' +
+        '<div class="to"><small>ปลายทาง</small><b>ความฝัน</b></div></div>' +
+        '<div class="tk-info"><div style="min-width:0"><small>ผู้โดยสาร</small><b>' + esc(s.fullName) + nick + '</b></div>' +
+        '<div class="seat"><small>ที่นั่ง</small><b>' + s.no + '</b></div>' +
+        '<div><small>เที่ยว</small><b>ไม่มีขากลับ</b></div></div>' +
+        '<div class="tk-url">' + esc(C.SCHOOL) + ' · ' + esc(base.replace(/^https?:\/\//, '')) + '</div></div>' +
+        '<div class="tk-stamp">ขบวน<br>สุดท้าย</div></div>' +
+        '<div class="tk-stub"><small>รหัสตั๋ว</small><div class="cd">' + esc(s.code) + '</div>' + qr + '<small>สแกนเพื่อขึ้นรถ</small></div>' +
+        '</div></div>';
     }).join('');
     await YB.sleep(300);
     window.print();
