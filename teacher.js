@@ -284,10 +284,10 @@
         '<div class="tk-body"><div class="tk-route"><div><small>จากสถานี</small><b>' + esc(S.room) + '</b></div>' +
         '<span class="tk-rail" aria-hidden="true">' + TRAIN + '</span>' +
         '<div class="to"><small>ปลายทาง</small><b>ความฝัน</b></div></div>' +
-        '<div class="tk-info"><div style="min-width:0"><small>ผู้โดยสาร</small><b>' + esc(s.fullName) + nick + '</b></div>' +
-        '<div class="seat"><small>ที่นั่ง</small><b>' + s.no + '</b></div>' +
+        '<div class="tk-pax"><small>ผู้โดยสาร</small><b>' + esc(s.fullName) + nick + '</b></div>' +
+        '<div class="tk-info"><div class="seat"><small>ที่นั่ง</small><b>' + s.no + '</b></div>' +
         '<div><small>เที่ยว</small><b>ไม่มีขากลับ</b></div></div>' +
-        '<div class="tk-url">' + esc(C.SCHOOL) + ' · ' + esc(base.replace(/^https?:\/\//, '')) + '</div></div>' +
+        '<div class="tk-url">' + esc(base.replace(/^https?:\/\//, '').replace(/index\.html$/, '')) + '</div></div>' +
         '<div class="tk-stamp">ขบวน<br>สุดท้าย</div></div>' +
         '<div class="tk-stub"><small>รหัสตั๋ว</small><div class="cd">' + esc(s.code) + '</div>' + qr + '<small>สแกนเพื่อขึ้นรถ</small></div>' +
         '</div></div>';
