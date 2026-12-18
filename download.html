@@ -25,7 +25,7 @@
 <body>
 <div class="wrap stack">
   <a class="back" id="back" href="index.html"></a>
-  <div class="paper tilt-l stack" style="gap:18px;background-image:linear-gradient(90deg,transparent 34px,var(--margin) 34px,var(--margin) 35.5px,transparent 35.5px)">
+  <div class="paper tilt-l stack enter-up" style="--rot:-.6deg;gap:18px;background-image:linear-gradient(90deg,transparent 34px,var(--margin) 34px,var(--margin) 35.5px,transparent 35.5px)">
     <h1>เก็บหนังสือรุ่นไว้เป็นไฟล์</h1>
 
     <div class="stack" style="gap:8px">
@@ -64,6 +64,7 @@
 
     <button type="button" class="btn red" id="go" style="min-height:56px;font-size:19px"></button>
     <div class="stack" id="progBox" style="gap:6px" hidden>
+      <div class="flipbook" aria-hidden="true"><b></b><b></b><b></b></div>
       <div class="prog"><span id="bar"></span></div>
       <div class="muted" style="font-size:14px" id="progText"></div>
     </div>
@@ -180,6 +181,7 @@
       $('#share').hidden = !(navigator.canShare && navigator.canShare({ files: [file] }));
       $('#share').onclick = () => navigator.share({ files: [file], title: res.name }).catch(() => { });
       $('#done').hidden = false;
+      YB.play($('#done .stampok'), 'stamp-in'); YB.confetti(45);
       $('#save').click();
     } catch (err) {
       $('#err').textContent = err.message || String(err);

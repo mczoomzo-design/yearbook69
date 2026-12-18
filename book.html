@@ -18,7 +18,7 @@
 .big .nick{font-size:26px}
 .big .msg{font:400 19px/1.55 'Sriracha',cursive;color:var(--ink-soft);white-space:pre-wrap;overflow-wrap:anywhere}
 .big .noseal{width:50px;height:50px;font:400 20px 'Sriracha',cursive;top:12px;right:12px}
-.status{font-size:14px;padding:2px 10px;border-radius:6px;border:2px solid;display:inline-block;transform:rotate(-3deg)}
+.status{font-size:14px;padding:2px 10px;border-radius:6px;border:2px solid;display:inline-block;transform:rotate(var(--rot,-3deg))}
 .status.pending{color:#8a5a00;border-color:#c99b2e}
 .status.approved{color:var(--ok);border-color:var(--ok)}
 .status.hidden{color:var(--err);border-color:var(--err)}
@@ -63,6 +63,7 @@
   $('#logout').onclick = () => { if (confirm('ออกจากระบบ? ต้องใช้รหัสอีกครั้งเพื่อเข้าใหม่')) { store.del('yb_token'); store.del('yb_me'); location.href = 'index.html'; } };
 
   const enc = encodeURIComponent;
+  function show(html) { $('#view').innerHTML = html; YB.play($('#view'), 'enter'); }
   async function loadRoom(room, fresh) {
     if (!ROOMS[room] || fresh) ROOMS[room] = await api('roomS', { room });
     return ROOMS[room];
@@ -72,7 +73,7 @@
   function viewRooms() {
     const groups = {};
     CFG.rooms.forEach(r => { const lv = (r.room.match(/^ม\.\d+/) || ['ห้องอื่น'])[0]; (groups[lv] = groups[lv] || []).push(r); });
-    let html = '<div class="book" style="height:290px;margin:6px 10px 0;transform:rotate(-1.2deg)"><div class="ribbon"></div>' +
+    let html = '<div class="book drop" style="height:290px;margin:6px 10px 0;--rot:-1.2deg"><div class="ribbon"></div>' +
       '<div class="label"><div style="font-size:14px;letter-spacing:2px;opacity:.85">ปีการศึกษา ' + esc(CFG.year) + '</div><h1 style="font-size:40px">หนังสือรุ่น</h1><div style="font-size:15px">' + esc(Object.keys(groups).join(' และ ')) + '</div></div>' +
       '<div style="font-size:14px;opacity:.85">' + esc(CFG.school) + '</div></div>' +
       '<a class="btn" style="align-self:center;min-height:48px;padding:0 22px" href="#/p/' + enc(ME.room) + '/' + ME.no + '">' + ICON.heart + ' ไปที่รูปของฉัน · เขียนข้อความ</a>';
@@ -80,13 +81,15 @@
       html += '<section class="stack" style="gap:12px"><h2 class="center" style="color:#fff;margin-top:10px">' + esc(lv) + '</h2>' +
         '<div class="rooms">' + groups[lv].map((r, i) => {
           const pct = r.total ? Math.round(r.wrote / r.total * 100) : 0;
-          return '<a class="roomcard" style="transform:rotate(' + ((i % 3) - 1) * 1.4 + 'deg)" href="#/room/' + enc(r.room) + '"><b>' + esc(r.room.replace(/^ม\./, '')) + '</b><small>' + r.photos + ' รูป</small>' +
+          return '<a class="roomcard" style="--rot:' + ((i % 3) - 1) * 1.4 + 'deg" href="#/room/' + enc(r.room) + '"><b>' + esc(r.room.replace(/^ม\./, '')) + '</b><small>' + r.photos + ' รูป</small>' +
             '<span class="bar"><span style="width:' + pct + '%"></span></span><small style="font-size:12px">เขียนแล้ว ' + r.wrote + '/' + r.total + '</small></a>';
         }).join('') + '</div></section>';
     });
     html += '<div class="center desk-muted" style="font-size:13px">แถบสีแดงคือจำนวนเพื่อนที่เขียนข้อความใต้รูปตัวเองแล้ว</div>' +
       '<a class="btn ghost" style="align-self:center" href="download.html">' + ICON.down + ' เก็บเป็น PDF หรือรูปภาพ</a>';
-    $('#view').innerHTML = html;
+    show(html);
+    YB.reveal('.roomcard');
+    if (store.get('yb_welcome', true)) { store.del('yb_welcome', true); setTimeout(() => YB.confetti(90), 500); }
   }
 
   /* ---------- รูปทั้งห้อง ---------- */
@@ -106,7 +109,8 @@
       '<div class="grid" id="grid" style="margin-top:6px">' + d.students.map(s => polaroid(s, { href: '#/p/' + enc(room) + '/' + s.no, showStatus: true })).join('') + '</div>' +
       '<p class="center desk-muted" id="nores" hidden>ไม่พบชื่อที่ค้นหา</p>' +
       '<p class="center desk-muted" style="font-size:14px">แตะรูปเพื่อดูภาพใหญ่และข้อความของเพื่อน</p>';
-    $('#view').innerHTML = html;
+    show(html);
+    YB.reveal('.tsec .pol, .tsec .tmsg, #grid .pol');
     $('#find').addEventListener('input', e => {
       const q = e.target.value.trim().toLowerCase();
       let shown = 0;
@@ -127,8 +131,8 @@
     let html = '<div class="row between"><a class="back" href="#/room/' + enc(room) + '">' + ICON.back + 'ห้อง ' + esc(room) + '</a>' +
       '<div class="nav2">' + (prev ? '<a class="btn ghost small" href="#/p/' + enc(room) + '/' + prev.no + '" aria-label="คนก่อนหน้า">← ' + prev.no + '</a>' : '') +
       (next ? '<a class="btn ghost small" href="#/p/' + enc(room) + '/' + next.no + '" aria-label="คนถัดไป">' + next.no + ' →</a>' : '') + '</div></div>' +
-      '<div class="pol big" style="transform:rotate(-1deg)"><span class="clip" aria-hidden="true" style="left:40px"></span>' +
-      (pid ? '<span class="ph" style="background:' + TINTS[no % 4] + '"><img alt="รูปของ ' + esc(s.fullName) + '" src="' + esc(photoUrl(pid, 1200)) + '" onerror="this.remove()">' + SIL + '<span class="noseal">' + no + '</span></span>'
+      '<div class="pol big drop" style="--rot:-1deg"><span class="clip" aria-hidden="true" style="left:40px"></span>' +
+      (pid ? '<span class="ph" style="background:' + TINTS[no % 4] + '"><img class="dv" onload="this.classList.add(\'ok\')" alt="รูปของ ' + esc(s.fullName) + '" src="' + esc(photoUrl(pid, 1200)) + '" onerror="this.remove()">' + SIL + '<span class="noseal">' + no + '</span></span>'
         : '<span class="ph empty"><span class="none">ยังไม่มีรูป รอคุณครูแปะ</span><span class="noseal">' + no + '</span></span>') +
       '<div class="row between" style="align-items:baseline"><span class="nick">' + esc(s.nickname || '') + '</span><span class="muted" style="font-size:14px">' + esc(room) + ' · เลขที่ ' + no + '</span></div>' +
       '<div class="full">' + esc(s.fullName) + '</div>' +
@@ -156,26 +160,27 @@
         '<button class="btn red" id="sendNote" type="submit">ส่งข้อความ</button></div><div class="err" id="noteErr" role="alert"></div></form>';
     } else if (mine) html += '<div class="center desk-muted" style="font-size:14px">อยากเขียนถึงเพื่อน แตะที่รูปของเพื่อนแล้วเขียนได้เลย</div>';
     html += '</section>';
-    $('#view').innerHTML = html;
+    show(html);
     window.scrollTo(0, 0);
 
     if (mine && CFG.open) {
       const setStat = () => {
         $('#cnt').textContent = $('#msg').value.length;
         const st = { pending: ['pending', 'รอครูตรวจ'], approved: ['approved', 'ขึ้นในหนังสือแล้ว'], hidden: ['hidden', 'ครูซ่อนข้อความนี้ ลองเขียนใหม่'] }[s.msgStatus];
-        $('#stat').innerHTML = st ? '<span class="status ' + st[0] + '">' + st[1] + '</span>' : '';
+        $('#stat').innerHTML = st ? '<span class="status ' + st[0] + '" style="--rot:-3deg">' + st[1] + '</span>' : '';
       };
       setStat();
       $('#msg').addEventListener('input', () => { $('#cnt').textContent = $('#msg').value.length; });
       $('#msgForm').addEventListener('submit', async e => {
         e.preventDefault();
         $('#saveMsg').disabled = true; $('#msgErr').textContent = '';
+        YB.play($('#saveMsg'), 'press');
         try {
           const r = await api('saveMessage', { text: $('#msg').value });
           ME = Object.assign(ME, r.me); store.set('yb_me', JSON.stringify(ME));
           s.message = r.me.message; s.msgStatus = r.me.msgStatus;
           $('#shownMsg').innerHTML = s.message ? esc(s.message) : '<span class="muted" style="font:15px Itim">ยังไม่ได้เขียนข้อความ</span>';
-          setStat(); toast('บันทึกข้อความแล้ว');
+          setStat(); YB.play($('#stat .status'), 'stamp-in'); YB.play($('#shownMsg'), 'enter'); toast('บันทึกข้อความแล้ว');
         } catch (err) { if (!kick(err)) $('#msgErr').textContent = err.message; }
         $('#saveMsg').disabled = false;
       });
@@ -185,7 +190,7 @@
       const text = $('#noteText').value.trim();
       if (!text) { $('#noteErr').textContent = 'ยังไม่ได้เขียนข้อความ'; return; }
       $('#sendNote').disabled = true; $('#noteErr').textContent = '';
-      try { await api('addNote', { room, no, text }); $('#noteText').value = ''; toast(CFG.moderate ? 'ส่งแล้ว รอครูตรวจก่อนขึ้นให้เพื่อนเห็น' : 'ส่งข้อความแล้ว'); loadNotes(room, no); }
+      try { const r = await api('addNote', { room, no, text }); $('#noteText').value = ''; toast(CFG.moderate ? 'ส่งแล้ว รอครูตรวจก่อนขึ้นให้เพื่อนเห็น' : 'ส่งข้อความแล้ว'); loadNotes(room, no, r.note && r.note.id); }
       catch (err) { if (!kick(err)) $('#noteErr').textContent = err.message; }
       $('#sendNote').disabled = false;
     });
@@ -193,15 +198,16 @@
   }
 
   const NOTE_BG = ['#fbe9a8', '#cfe6dc', '#f3d2cf', '#dfe4f3'];
-  async function loadNotes(room, no) {
+  async function loadNotes(room, no, fresh) {
     try {
       const r = await api('notes', { room, no });
       if (!$('#notes')) return;
       $('#notes').innerHTML = r.notes.length ? r.notes.map((n, i) =>
-        '<div class="sticky" style="background:' + NOTE_BG[i % 4] + ';transform:rotate(' + ((i % 3) - 1) * .8 + 'deg)">' +
+        '<div class="sticky' + (n.id === fresh ? ' slap' : '') + '" style="background:' + NOTE_BG[i % 4] + ';--rot:' + ((i % 3) - 1) * .8 + 'deg">' +
         '<div class="t">' + esc(n.text) + '</div><div class="f">— ' + esc(n.fromName) + ' ' + esc(n.fromRoom) + ' เลขที่ ' + n.fromNo + '</div>' +
         (n.mine ? '<div class="row between" style="font-size:13px"><span>' + (n.pending ? 'รอครูตรวจ' : 'ข้อความของเรา') + '</span><button class="btn line small" data-del="' + esc(n.id) + '" type="button">ลบ</button></div>' : '') + '</div>'
       ).join('') : '<p class="center desk-muted" style="margin:0">ยังไม่มีใครเขียนถึง</p>';
+      if (!fresh) YB.reveal('#notes .sticky');
       $$('#notes [data-del]').forEach(b => b.onclick = async () => {
         if (!confirm('ลบข้อความนี้?')) return;
         b.disabled = true;

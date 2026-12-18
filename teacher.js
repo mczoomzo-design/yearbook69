@@ -212,15 +212,15 @@
     for (let i = 0; i < nos.length; i++) {
       const no = nos[i], tag = $('[data-st="' + no + '"]');
       $('#saveHint').textContent = 'กำลังส่งรูป ' + (i + 1) + ' / ' + nos.length + ' อย่าปิดหน้านี้';
-      if (tag) { tag.hidden = false; tag.textContent = 'กำลังส่ง'; }
+      if (tag) { tag.hidden = false; tag.textContent = 'กำลังส่ง'; tag.classList.add('sending'); }
       try {
         const r = await uploadImage(S.newFiles[no].file, { room: S.room, no, kind: 'student' });
         const s = S.data.students.find(x => x.no === no); s.photo = r.photo; s.thumb = r.thumb;
-        if (tag) tag.textContent = 'ส่งแล้ว ✓';
+        if (tag) { tag.classList.remove('sending'); tag.textContent = 'ส่งแล้ว ✓'; }
         ok++;
       } catch (err) {
         if (err.code === 'AUTH') { busy = false; handle(err); return; }
-        bad.push(no + ' (' + err.message + ')'); if (tag) tag.textContent = 'ไม่สำเร็จ';
+        bad.push(no + ' (' + err.message + ')'); if (tag) { tag.classList.remove('sending'); tag.textContent = 'ไม่สำเร็จ'; }
       }
     }
     // เก็บเฉพาะรูปที่ส่งไม่สำเร็จไว้ให้ลองใหม่
@@ -228,7 +228,7 @@
     S.unmatched = [];
     busy = false; drawPhotos(); loadRooms();
     if (bad.length) { $('#unm').innerHTML = '<div class="warn" role="alert">ส่งไม่สำเร็จ: เลขที่ ' + esc(bad.join(', ')) + ' กดบันทึกอีกครั้งเพื่อลองใหม่</div>'; }
-    else toast('บันทึกรูปแล้ว ' + ok + ' รูป');
+    else { toast('บันทึกรูปแล้ว ' + ok + ' รูป'); YB.confetti(40); }
   }
   window.addEventListener('beforeunload', e => { if (busy || Object.keys(S.newFiles).length) { e.preventDefault(); e.returnValue = ''; } });
 

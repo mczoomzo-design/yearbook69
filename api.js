@@ -18,6 +18,7 @@
     let el = $('#toast');
     if (!el) { el = document.createElement('div'); el.id = 'toast'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
     el.textContent = msg; el.className = bad ? 'bad' : ''; el.hidden = false;
+    void el.offsetWidth; el.classList.add('show');
     clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.hidden = true; }, bad ? 5000 : 2600);
   }
 
@@ -63,12 +64,12 @@
     const rot = o.noTilt ? 0 : (i % 2 ? 1.2 : -1.4);
     const tag = o.href ? 'a' : 'div';
     const ph = s.thumb || s.photo
-      ? '<span class="ph" style="background:' + TINTS[i % 4] + '"><img loading="lazy" alt="รูปของ ' + esc(s.fullName) + '" src="' + esc(photoUrl(s.thumb || s.photo, 600)) + '" onerror="this.remove()">' + SIL + '<span class="noseal">' + i + '</span></span>'
+      ? '<span class="ph" style="background:' + TINTS[i % 4] + '"><img class="dv" loading="lazy" onload="this.classList.add(\'ok\')" alt="รูปของ ' + esc(s.fullName) + '" src="' + esc(photoUrl(s.thumb || s.photo, 600)) + '" onerror="this.remove()">' + SIL + '<span class="noseal">' + i + '</span></span>'
       : '<span class="ph empty"><span class="none">ยังไม่มีรูป<br>รอคุณครูแปะ</span><span class="noseal">' + i + '</span></span>';
     let q;
     if (o.showStatus && s.mine && s.message && s.msgStatus === 'pending') q = '<span class="q">' + esc(s.message) + '</span><span class="notes-tag">รอครูตรวจข้อความ</span>';
     else q = s.message ? '<span class="q">' + esc(s.message) + '</span>' : '<span class="q none">ยังไม่ได้เขียนข้อความ</span>';
-    return '<' + tag + ' class="pol"' + (o.href ? ' href="' + esc(o.href) + '"' : '') + ' style="transform:rotate(' + rot + 'deg)" data-name="' + esc((s.fullName + ' ' + s.nickname + ' ' + s.no).toLowerCase()) + '">' +
+    return '<' + tag + ' class="pol"' + (o.href ? ' href="' + esc(o.href) + '"' : '') + ' style="--rot:' + rot + 'deg" data-name="' + esc((s.fullName + ' ' + s.nickname + ' ' + s.no).toLowerCase()) + '">' +
       '<span class="clip" aria-hidden="true"></span>' + ph +
       '<span class="full">' + esc(s.fullName) + '</span>' +
       (s.nickname ? '<span class="nick">(' + esc(s.nickname) + ')</span>' : '') + q +
@@ -82,10 +83,10 @@
     const ts = [[inf.teacher1, inf.t1Thumb || inf.t1], [inf.teacher2, inf.t2Thumb || inf.t2]].filter(t => t[0] || t[1]);
     if (!ts.length && !inf.group && !inf.teacherMsg) return '';
     let h = '<section class="tsec' + (inf.group && (ts.length || inf.teacherMsg) ? ' has-group' : '') + '" aria-label="ครูประจำชั้น">';
-    if (inf.group) h += '<div class="pol tgroup" style="transform:rotate(-.6deg)"><span class="clip" aria-hidden="true"></span><span class="ph" style="aspect-ratio:3/2"><img alt="รูปหมู่ห้อง ' + esc(room) + '" src="' + esc(photoUrl(inf.groupThumb || inf.group, 1200)) + '" onerror="this.remove()"></span><span class="nick center">พวกเราห้อง ' + esc(room) + '</span></div>';
+    if (inf.group) h += '<div class="pol tgroup" style="--rot:-.6deg"><span class="clip" aria-hidden="true"></span><span class="ph" style="aspect-ratio:3/2"><img class="dv" onload="this.classList.add(\'ok\')" alt="รูปหมู่ห้อง ' + esc(room) + '" src="' + esc(photoUrl(inf.groupThumb || inf.group, 1200)) + '" onerror="this.remove()"></span><span class="nick center">พวกเราห้อง ' + esc(room) + '</span></div>';
     if (ts.length) h += '<h2 class="tsec-h">ครูประจำชั้น</h2><div class="tcards">' + ts.map((t, i) =>
-      '<div class="pol tpol" style="transform:rotate(' + (i ? 1.6 : -1.6) + 'deg)"><span class="clip" aria-hidden="true"></span>' +
-      (t[1] ? '<span class="ph" style="background:' + TINTS[(i + 3) % 4] + '"><img alt="รูปของ ' + esc(t[0] || 'ครูประจำชั้น') + '" src="' + esc(photoUrl(t[1], 600)) + '" onerror="this.remove()">' + SIL + '</span>'
+      '<div class="pol tpol" style="--rot:' + (i ? 1.6 : -1.6) + 'deg"><span class="clip" aria-hidden="true"></span>' +
+      (t[1] ? '<span class="ph" style="background:' + TINTS[(i + 3) % 4] + '"><img class="dv" onload="this.classList.add(\'ok\')" alt="รูปของ ' + esc(t[0] || 'ครูประจำชั้น') + '" src="' + esc(photoUrl(t[1], 600)) + '" onerror="this.remove()">' + SIL + '</span>'
         : '<span class="ph" style="background:' + TINTS[(i + 3) % 4] + '">' + SIL + '</span>') +
       '<span class="ttag">ครูประจำชั้น</span><span class="full">' + esc(t[0] || '') + '</span></div>').join('') + '</div>';
     if (inf.teacherMsg) h += '<div class="paper tmsg"><div class="hand" style="font-size:22px">ฝากถึงลูกศิษย์ ' + esc(room) + '</div><div class="hand tmsg-t">' + esc(inf.teacherMsg) + '</div>' +
@@ -104,6 +105,43 @@
       const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.drawImage(img, 0, 0, w, h);
       return c.toDataURL('image/jpeg', quality || .85);
     } finally { URL.revokeObjectURL(url); }
+  }
+
+  /* ---------- แอนิเมชัน ---------- */
+  const calm = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  /** การ์ดค่อย ๆ หล่นลงบนโต๊ะเมื่อเลื่อนมาเห็น (ทีละใบ ไล่จากซ้ายบน) */
+  function reveal(sel, root) {
+    const els = $$(sel, root).filter(e => !e.dataset.rv);
+    if (!els.length || calm() || !('IntersectionObserver' in window)) return;
+    const io = new IntersectionObserver(entries => {
+      const vis = entries.filter(e => e.isIntersecting).map(e => e.target);
+      vis.sort((a, b) => { const x = a.getBoundingClientRect(), y = b.getBoundingClientRect(); return (x.top - y.top) || (x.left - y.left); });
+      vis.forEach((el, i) => {
+        io.unobserve(el);
+        const d = Math.min(i, 14) * 65;
+        el.style.setProperty('--d', d + 'ms');
+        requestAnimationFrame(() => el.classList.add('in'));
+        setTimeout(() => { el.classList.remove('rv', 'in'); el.style.removeProperty('--d'); }, 950 + d);
+      });
+    }, { rootMargin: '0px 0px -6% 0px' });
+    els.forEach(el => { el.dataset.rv = '1'; el.classList.add('rv'); io.observe(el); });
+  }
+  /** เล่นแอนิเมชันซ้ำได้ (ลบคลาสแล้วใส่ใหม่) */
+  function play(el, cls) { if (!el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
+  /** กระดาษสีโปรยฉลอง */
+  function confetti(n) {
+    if (calm()) return;
+    const box = document.createElement('div');
+    box.className = 'confetti'; box.setAttribute('aria-hidden', 'true');
+    const cols = ['#f2c14e', '#a3242b', '#f6efdf', '#7d8fc7', '#d6b382', '#fffdf8'];
+    let h = '';
+    for (let i = 0; i < (n || 70); i++) {
+      const w = 6 + Math.random() * 8;
+      h += '<i style="left:' + (Math.random() * 100) + '%;width:' + w + 'px;height:' + (w * (1 + Math.random())) + 'px;background:' + cols[i % cols.length] +
+        ';--t:' + (2.4 + Math.random() * 2) + 's;--d:' + (Math.random() * .9) + 's;--x:' + Math.round(Math.random() * 160 - 80) + 'px;--r:' + Math.round(360 + Math.random() * 720) + 'deg"></i>';
+    }
+    box.innerHTML = h; document.body.appendChild(box);
+    setTimeout(() => box.remove(), 5600);
   }
 
   const thaiDate = d => d.toLocaleDateString('th-TH', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -228,5 +266,5 @@
     return { handle, img };
   })();
 
-  window.YB = { C, DEMO, $, $$, esc, sleep, store, toast, api, photoUrl, polaroid, teacherSection, resizeImage, thaiDate, roomParam, demoBar, ICON, SIL, TINTS };
+  window.YB = { C, DEMO, $, $$, esc, sleep, store, toast, reveal, play, confetti, calm, api, photoUrl, polaroid, teacherSection, resizeImage, thaiDate, roomParam, demoBar, ICON, SIL, TINTS };
 })();

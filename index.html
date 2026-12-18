@@ -15,9 +15,9 @@
 </head>
 <body>
 <div class="wrap stack" style="padding-top:34px;gap:22px">
-  <div class="center desk-muted" id="school" style="font-size:15px"></div>
+  <div class="center desk-muted enter-up" id="school" style="font-size:15px"></div>
 
-  <form class="paper tilt-l stack" id="form" style="gap:14px;padding-top:30px" novalidate>
+  <form class="paper tilt-l stack enter-up" id="form" style="gap:14px;padding-top:30px;--rot:-.6deg;--d:120ms" novalidate>
     <div class="row between" style="align-items:flex-start;flex-wrap:nowrap">
       <h1 style="margin-top:6px">หนังสือรุ่น<br>ของเรา</h1>
       <div class="stamp" aria-hidden="true"><div>
@@ -35,11 +35,17 @@
     </div>
   </form>
 
-  <div class="stack center desk-muted" style="gap:10px;font-size:14px;align-items:center">
+  <div class="stack center desk-muted enter-up" style="gap:10px;font-size:14px;align-items:center;--d:300ms">
     <a class="btn" id="resume" href="book.html" hidden></a>
     <div>ยังไม่ได้รหัส? ติดต่อคุณครูประจำชั้นของห้องตัวเอง</div>
     <a class="btn ghost" href="public.html">ดูหนังสือรุ่นแบบบุคคลทั่วไป (ไม่ต้องใส่รหัส)</a>
     <a href="teacher.html" style="color:var(--gold);font-size:15px;min-height:44px;display:inline-flex;align-items:center">สำหรับคุณครู เข้าห้องครู →</a>
+  </div>
+</div>
+<div class="opening" id="opening" hidden aria-live="polite">
+  <div class="ob">
+    <div class="pg"><div class="muted" style="font-size:15px">ยินดีต้อนรับสู่หนังสือรุ่น</div><div class="hand" style="font-size:34px;line-height:1.3" id="welName"></div><div style="color:var(--ink-soft);font-size:15px" id="welRoom"></div></div>
+    <div class="cv book" style="--rot:0deg"><div class="ribbon"></div><div class="label"><div style="font-size:13px">ปีการศึกษา <span id="welYear"></span></div><div class="hand" style="font-size:32px;line-height:1.2">หนังสือรุ่น</div></div></div>
   </div>
 </div>
 <script src="config.js"></script>
@@ -67,7 +73,16 @@
     try {
       const r = await api('login', { code });
       store.set('yb_token', r.token); store.set('yb_me', JSON.stringify(r.me));
-      location.href = 'book.html';
+      store.set('yb_welcome', '1', true);
+      if (YB.calm()) { location.href = 'book.html'; return; }
+      // ประทับตรา → พับจดหมาย → เปิดปกหนังสือ
+      $('#go').textContent = 'เปิด'; YB.play($('#go'), 'press');
+      $('#welName').textContent = r.me.nickname || r.me.fullName;
+      $('#welRoom').textContent = r.me.room + ' · เลขที่ ' + r.me.no;
+      $('#welYear').textContent = C.YEAR || '';
+      await YB.sleep(380); $('#form').classList.add('fly');
+      await YB.sleep(550); $('#opening').hidden = false;
+      await YB.sleep(2000); location.href = 'book.html';
     } catch (err) {
       $('#err').textContent = err.message;
       $('#go').disabled = false; $('#go').textContent = 'เปิด';
