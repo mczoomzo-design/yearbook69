@@ -232,7 +232,7 @@
     if (bad.length) { $('#unm').innerHTML = '<div class="warn" role="alert">ส่งไม่สำเร็จ: เลขที่ ' + esc(bad.join(', ')) + ' กดบันทึกอีกครั้งเพื่อลองใหม่</div>'; }
     else { toast('บันทึกรูปแล้ว ' + ok + ' รูป'); YB.confetti(40); }
   }
-  window.addEventListener('beforeunload', e => { if (busy || Object.keys(S.newFiles).length) { e.preventDefault(); e.returnValue = ''; } });
+  window.addEventListener('beforeunload', e => { if (busy || Object.keys(S.newFiles).length || $$('.nm-in').some(i => i.style.background)) { e.preventDefault(); e.returnValue = ''; } });
 
   /* ================= รหัสนักเรียน ================= */
   function tabCodes() {
@@ -374,9 +374,16 @@
           (id ? '<button type="button" class="btn line small" data-rm="' + k + '">ลบ</button>' : '') + '</div></div>').join('') + '</div></div>' +
         '<hr style="border:0;border-top:1px dashed rgba(28,52,120,.3);width:100%">' +
         '<h2 style="font-size:26px">นักเรียนห้อง ' + esc(S.room) + ' (' + d.students.length + ' คน)</h2>' +
-        '<div class="scroll-x"><table class="t"><thead><tr><th scope="col" style="width:12%">เลขที่</th><th scope="col" style="width:46%">ชื่อ-นามสกุล</th><th scope="col" style="width:24%">ชื่อเล่น</th><th scope="col" style="width:18%">จัดการ</th></tr></thead><tbody>' +
-        d.students.map(s => '<tr><th scope="row">' + s.no + '</th><td>' + esc(s.fullName) + '</td><td>' + esc(s.nickname) + '</td><td><button type="button" class="btn line small" data-delst="' + s.no + '">ลบ</button></td></tr>').join('') +
+        '<div class="muted" style="font-size:14px;line-height:1.6">แก้ชื่อหรือเติมชื่อเล่นในช่องได้เลย แล้วกด "บันทึกชื่อที่แก้" รหัส รูป และข้อความของนักเรียนยังอยู่เหมือนเดิม' +
+        (d.students.some(s => !s.nickname) ? ' · ยังไม่มีชื่อเล่น ' + d.students.filter(s => !s.nickname).length + ' คน' : '') + '</div>' +
+        '<div class="row" style="gap:8px"><button type="button" class="btn red" id="saveNames" disabled>บันทึกชื่อที่แก้</button><span class="muted" style="font-size:14px" id="nameStat"></span></div>' +
+        '<div class="scroll-x"><table class="t"><thead><tr><th scope="col" style="width:10%">เลขที่</th><th scope="col" style="width:50%">ชื่อ-นามสกุล</th><th scope="col" style="width:26%">ชื่อเล่น</th><th scope="col" style="width:14%">จัดการ</th></tr></thead><tbody>' +
+        d.students.map(s => '<tr><th scope="row">' + s.no + '</th>' +
+          '<td><input class="box-field nm-in" style="width:100%;min-width:180px;font-size:16px" data-no="' + s.no + '" data-f="fullName" value="' + esc(s.fullName) + '" aria-label="ชื่อ-นามสกุล เลขที่ ' + s.no + '"></td>' +
+          '<td><input class="box-field nm-in" style="width:100%;min-width:90px;font-size:16px" data-no="' + s.no + '" data-f="nickname" value="' + esc(s.nickname) + '" placeholder="ยังไม่มี" aria-label="ชื่อเล่น เลขที่ ' + s.no + '"></td>' +
+          '<td><button type="button" class="btn line small" data-delst="' + s.no + '">ลบ</button></td></tr>').join('') +
         '</tbody></table></div>' +
+        '<div class="row" style="gap:8px"><button type="button" class="btn red" id="saveNames2" disabled>บันทึกชื่อที่แก้</button></div>' +
         '<details style="margin-top:8px"><summary style="cursor:pointer;color:var(--err)">ลบทั้งห้อง</summary><div class="stack" style="gap:8px;margin-top:8px">' +
         '<div class="muted" style="font-size:14px">ลบรายชื่อ รหัส ข้อความ และรูปทั้งหมดของห้องนี้ ย้อนกลับไม่ได้ พิมพ์ <b>' + esc(S.room) + '</b> เพื่อยืนยัน</div>' +
         '<div class="row"><input id="delConfirm" class="box-field" style="max-width:160px" aria-label="พิมพ์ชื่อห้องเพื่อยืนยัน"><button type="button" class="btn small" style="background:var(--err);color:#fff" id="delRoom">ลบห้องนี้</button></div></div></details>';
@@ -420,6 +427,46 @@
       if (!confirm('ลบรูปนี้?')) return;
       try { await api('aRemovePhoto', { room: S.room, kind: b.dataset.rm }); openTab(); } catch (err) { handle(err); }
     });
+    /* แก้ชื่อ / เติมชื่อเล่น: ส่งเฉพาะคนที่แก้ ผ่านการบันทึกรายชื่อเดิม (เลขที่ซ้ำ = แก้ชื่อ รหัสและรูปอยู่เหมือนเดิม) */
+    const changed = () => {
+      const m = {};
+      $$('.nm-in').forEach(inp => {
+        const s = d.students.find(x => x.no === Number(inp.dataset.no)), v = inp.value.trim();
+        const diff = v !== String(s[inp.dataset.f] || '').trim();
+        inp.style.background = diff ? '#fff3cf' : '';
+        if (diff) m[s.no] = true;
+      });
+      return d.students.filter(s => m[s.no]).map(s => ({
+        room: S.room, no: s.no,
+        fullName: $('.nm-in[data-no="' + s.no + '"][data-f="fullName"]').value.trim(),
+        nickname: $('.nm-in[data-no="' + s.no + '"][data-f="nickname"]').value.trim()
+      }));
+    };
+    const refreshNames = () => {
+      const rows = changed(), n = rows.length;
+      ['#saveNames', '#saveNames2'].forEach(id => { $(id).disabled = !n; $(id).textContent = n ? 'บันทึกชื่อที่แก้ (' + n + ' คน)' : 'บันทึกชื่อที่แก้'; });
+      $('#nameStat').textContent = n ? 'แก้แล้ว ' + n + ' คน ยังไม่ได้บันทึก' : '';
+      return rows;
+    };
+    $$('.nm-in').forEach(inp => {
+      inp.addEventListener('input', refreshNames);
+      inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); if (!$('#saveNames').disabled) saveNames(); } });
+    });
+    async function saveNames() {
+      const rows = refreshNames();
+      if (!rows.length) return;
+      const empty = rows.find(r => !r.fullName);
+      if (empty) return toast('เลขที่ ' + empty.no + ' ยังไม่มีชื่อ-นามสกุล', true);
+      ['#saveNames', '#saveNames2'].forEach(id => { $(id).disabled = true; $(id).textContent = 'กำลังบันทึก...'; });
+      try {
+        const r = await api('aImport', { rows });
+        if (r.bad && r.bad.length) toast('บันทึกบางคนไม่ได้ ลองตรวจชื่ออีกครั้ง', true);
+        else toast('บันทึกชื่อแล้ว ' + rows.length + ' คน');
+        rows.forEach(x => { const s = d.students.find(y => y.no === x.no); if (s) { s.fullName = x.fullName; s.nickname = x.nickname; } });
+        await loadRooms(); openTab();
+      } catch (err) { handle(err); refreshNames(); }
+    }
+    $('#saveNames').onclick = saveNames; $('#saveNames2').onclick = saveNames;
     $$('[data-delst]').forEach(b => b.onclick = async () => {
       const s = d.students.find(x => x.no === Number(b.dataset.delst));
       if (!confirm('ลบเลขที่ ' + s.no + ' ' + s.fullName + ' ออกจากระบบ? รูป รหัส และข้อความจะหายด้วย')) return;
