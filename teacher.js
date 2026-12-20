@@ -436,10 +436,11 @@
   /* ================= ดาวน์โหลดไปทำวิดีโอ ================= */
   const V = { fmt: 'png', withMsg: false, cards: null, room: '', msgScope: 'approved' };
   const vStatus = { approved: 'อนุมัติแล้ว', pending: 'รอตรวจ', hidden: 'ซ่อนแล้ว', '': '' };
+  function vNClear() { if (V.notes) V.notes.forEach(c => URL.revokeObjectURL(c.url)); V.notes = null; if ($('#vNGrid')) $('#vNGrid').innerHTML = ''; if ($('#vNZip')) $('#vNZip').hidden = true; }
   function vClear() { if (V.cards) V.cards.forEach(c => URL.revokeObjectURL(c.url)); V.cards = null; }
 
   function tabVideo() {
-    if (V.room !== S.room) { vClear(); V.room = S.room; }
+    if (V.room !== S.room) { vClear(); vNClear(); V.room = S.room; }
     const d = S.data, inf = d.info || {};
     const nT = [inf.teacher1 || inf.t1, inf.teacher2 || inf.t2].filter(Boolean).length;
     $('#main').innerHTML =
@@ -460,26 +461,30 @@
       '<option value="approved"' + (V.msgScope === 'approved' ? ' selected' : '') + '>เฉพาะที่อนุมัติแล้ว</option>' +
       '<option value="all"' + (V.msgScope === 'all' ? ' selected' : '') + '>ทุกข้อความ (รวมที่รอตรวจและที่ซ่อน)</option></select>' +
       '<div class="row" style="gap:8px">' +
-      '<button type="button" class="btn" id="vCsvRoom">' + ICON.down + 'ตารางข้อความห้องนี้ (.csv)</button>' +
-      '<button type="button" class="btn line" id="vCsvAll">' + ICON.down + 'ตารางข้อความทุกห้อง (.csv)</button>' +
-      '<button type="button" class="btn line" id="vNotes">' + ICON.down + 'การ์ดข้อความห้องนี้ (.zip)</button></div>' +
-      '<div class="muted" style="font-size:14px" id="vMProg" role="status"></div>' +
-      '<div class="muted" style="font-size:13px;line-height:1.6">ไฟล์ .csv เปิดด้วย Excel หรือ Google Sheets ได้ การ์ดข้อความเป็นรูป 1 ข้อความต่อ 1 ไฟล์ แบบไฟล์ตามที่เลือกในข้อ 1</div></div>';
+      '<button type="button" class="btn red" id="vNotes">' + ICON.eye + 'สร้างรูปข้อความห้องนี้</button>' +
+      '<button type="button" class="btn" id="vNZip" hidden>' + ICON.down + 'บันทึกรูปข้อความทั้งหมด (.zip)</button></div>' +
+      '<div class="muted" style="font-size:14px" id="vMProg" role="status"></div><div class="slots" id="vNGrid" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))"></div>' +
+      '<div class="row" style="gap:8px">' +
+      '<button type="button" class="btn line small" id="vCsvRoom">' + ICON.down + 'ตารางข้อความห้องนี้ (.csv)</button>' +
+      '<button type="button" class="btn line small" id="vCsvAll">' + ICON.down + 'ตารางข้อความทุกห้อง (.csv)</button></div>' +
+      '<div class="muted" style="font-size:13px;line-height:1.6">ไฟล์ .csv เปิดด้วย Excel หรือ Google Sheets ได้ รูปข้อความได้ 1 รูปต่อ 1 ข้อความ เป็น PNG หรือ JPG ตามที่เลือกในข้อ 1</div></div>';
 
-    $$('[data-vf]').forEach(b => b.onclick = () => { if (busy) return; V.fmt = b.dataset.vf; vClear(); tabVideo(); });
+    $$('[data-vf]').forEach(b => b.onclick = () => { if (busy) return; V.fmt = b.dataset.vf; vClear(); vNClear(); tabVideo(); });
     $('#vMsg').onchange = e => { V.withMsg = e.target.checked; vClear(); $('#vGrid').innerHTML = ''; $('#vZip').hidden = true; $('#vProg').textContent = ''; };
-    $('#vScope').onchange = e => { V.msgScope = e.target.value; };
+    $('#vScope').onchange = e => { V.msgScope = e.target.value; vNClear(); $('#vMProg').textContent = ''; };
     $('#vMake').onclick = vMake;
     $('#vZip').onclick = vZip;
     $('#vCsvRoom').onclick = () => vMessages('csvRoom');
     $('#vCsvAll').onclick = () => vMessages('csvAll');
     $('#vNotes').onclick = () => vMessages('cards');
+    $('#vNZip').onclick = vNZip;
     if (V.cards) vDrawGrid();
+    if (V.notes) vDrawNotes();
   }
 
   function vSetBusy(on) {
     busy = on;
-    ['#vMake', '#vZip', '#vCsvRoom', '#vCsvAll', '#vNotes'].forEach(s => { if ($(s)) $(s).disabled = on; });
+    ['#vMake', '#vZip', '#vCsvRoom', '#vCsvAll', '#vNotes', '#vNZip'].forEach(s => { if ($(s)) $(s).disabled = on; });
     $$('[data-vf]').forEach(b => b.disabled = on);
     if ($('#vMsg')) $('#vMsg').disabled = on;
   }
@@ -552,6 +557,30 @@
     vSetBusy(false);
   }
 
+  function vDrawNotes() {
+    $('#vNGrid').innerHTML = V.notes.map(c =>
+      '<div class="slot"><a class="pic" href="' + c.url + '" download="' + esc(c.name) + '" title="บันทึกรูปข้อความ ' + esc(c.label) + '" style="aspect-ratio:auto;background:transparent;cursor:pointer">' +
+      '<img src="' + c.url + '" alt="ข้อความ ' + esc(c.label) + '" style="position:static;width:100%;height:auto;object-fit:contain"></a>' +
+      '<div class="nm">' + esc(c.label) + '</div>' +
+      '<div class="act"><a class="btn line small" style="min-height:30px;font-size:12px;padding:0 10px" href="' + c.url + '" download="' + esc(c.name) + '">บันทึก</a></div></div>').join('');
+    $('#vNZip').hidden = false;
+  }
+  async function vNZip() {
+    if (!V.notes) return;
+    vSetBusy(true);
+    const prog = t => { $('#vMProg').textContent = t; };
+    try {
+      prog('กำลังรวมไฟล์ .zip ...');
+      await YBPola.loadZip();
+      const zip = new JSZip(), dir = YBPola.roomTag(V.notesRoom) + '-messages';
+      V.notes.forEach(c => zip.file(dir + '/' + c.name, c.blob, { compression: 'STORE' }));
+      const blob = await zip.generateAsync({ type: 'blob' });
+      YBPola.save(blob, 'yearbook-' + (C.YEAR || '') + '-' + dir + '.zip');
+      prog('บันทึกรูปข้อความแล้ว ' + V.notes.length + ' รูป · ' + (blob.size / 1048576).toFixed(1) + ' MB');
+    } catch (err) { handle(err); }
+    vSetBusy(false);
+  }
+
   /* ข้อความ: ดึงทั้งหมดจากหน้าตรวจข้อความ แล้วเติมชื่อจริง ชื่อเล่น จากรายชื่อแต่ละห้อง */
   const vRoster = {};
   async function rosterOf(room) {
@@ -588,22 +617,24 @@
       rows.sort((a, b) => { const x = num(a.toRoom), y = num(b.toRoom); return (x[0] - y[0]) || (x[1] - y[1]) || (a.toNo - b.toNo) || (b.self - a.self); });
 
       if (kind === 'cards') {
-        await P.fontsReady(); await P.loadZip();
-        const zip = new JSZip(), dir = P.roomTag(room) + '-messages', seen = {};
+        await P.fontsReady();
+        vNClear();
+        const out = [], seen = {};
         for (let i = 0; i < rows.length; i++) {
           prog('กำลังวาดการ์ดข้อความ ' + (i + 1) + ' / ' + rows.length);
           const m = rows[i];
           const c = P.noteCard({ kind: m.self ? 'self' : 'note', toNick: m.toNick, toName: m.toName, toRoom: m.toRoom + ' · เลขที่ ' + m.toNo, fromNick: m.fromNick, fromName: m.fromName, fromRoom: m.fromRoom + ' · เลขที่ ' + m.fromNo, text: m.text }, { png, i });
           const key = P.pad2(m.toNo); seen[key] = (seen[key] || 0) + 1;
           const name = P.roomTag(room) + '-' + key + '-' + P.safe(m.toNick || m.toName) + '-' + (m.self ? 'self' : P.pad2(seen[key]) + '-from-' + P.safe(m.fromNick || m.fromName)) + (png ? '.png' : '.jpg');
-          zip.file(dir + '/' + name, await P.toBlob(c, png), { compression: 'STORE' });
+          const blob = await P.toBlob(c, png);
           c.width = c.height = 0;
+          out.push({ name, blob, url: URL.createObjectURL(blob), label: m.self ? (m.toNick || m.toName) + ' ถึงตัวเอง' : (m.fromNick || m.fromName) + ' → ' + (m.toNick || m.toName) });
           await new Promise(res => setTimeout(res, 0));
         }
-        prog('กำลังรวมไฟล์ .zip ...');
-        const blob = await zip.generateAsync({ type: 'blob' });
-        P.save(blob, 'yearbook-' + (C.YEAR || '') + '-' + dir + '.zip');
-        prog('บันทึกการ์ดข้อความแล้ว ' + rows.length + ' ใบ · ' + (blob.size / 1048576).toFixed(1) + ' MB');
+        if (S.room !== room || S.tab !== 'video') { out.forEach(c => URL.revokeObjectURL(c.url)); vSetBusy(false); return; }
+        V.notes = out; V.notesRoom = room;
+        vDrawNotes();
+        prog('เสร็จแล้ว ' + out.length + ' ข้อความ (1 รูปต่อ 1 ข้อความ) · แตะรูปเพื่อบันทึกทีละใบ หรือกดบันทึกทั้งหมดเป็น .zip');
       } else {
         const head = ['ประเภท', 'ถึงห้อง', 'ถึงเลขที่', 'ถึง (ชื่อเล่น)', 'ถึง (ชื่อ-นามสกุล)', 'จากห้อง', 'จากเลขที่', 'จาก (ชื่อเล่น)', 'จาก (ชื่อ-นามสกุล)', 'ข้อความ', 'สถานะ', 'วันที่'];
         const data = rows.map(m => [m.self ? 'เขียนถึงตัวเอง (ใต้รูป)' : 'เขียนถึงเพื่อน', m.toRoom, m.toNo, m.toNick, m.toName, m.fromRoom, m.fromNo, m.fromNick, m.fromName, m.text, vStatus[m.status] != null ? vStatus[m.status] : m.status, m.at]);
