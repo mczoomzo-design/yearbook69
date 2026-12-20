@@ -120,7 +120,7 @@
   function paperFill(g, x, y, w, h, base) {
     g.fillStyle = base; g.fillRect(x, y, w, h);
     const grd = g.createLinearGradient(x, y, x + w, y + h);
-    grd.addColorStop(0, 'rgba(255,255,255,.35)'); grd.addColorStop(1, 'rgba(0,0,0,.035)');
+    grd.addColorStop(0, 'rgba(255,255,255,.35)'); grd.addColorStop(1, 'rgba(0,0,0,.018)');
     g.fillStyle = grd; g.fillRect(x, y, w, h);
   }
   function canvasOf(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
@@ -162,7 +162,7 @@
     g.fillStyle = p.nickname ? SEAL : INK;
     y += Math.round(bs * 1.02); g.fillText(big, cx, y);
     if (p.nickname && p.fullName) {
-      const fs = fitFont(g, p.fullName, F_TEXT, 42, 26, maxW);
+      const fs = fitFont(g, p.fullName, F_TEXT, 50, 28, maxW);
       g.fillStyle = INK; y += Math.round(fs * 1.35); g.fillText(p.fullName, cx, y);
     }
     if (o.withMsg) {
