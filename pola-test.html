@@ -1,7 +1,7 @@
 <!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><meta name="robots" content="noindex">
 <link href="https://fonts.googleapis.com/css2?family=Itim&family=Sriracha&display=swap" rel="stylesheet"></head>
 <body style="background:#556;margin:0;padding:10px"><div id="o" style="color:#fff;font:16px sans-serif">...</div><div id="g" style="display:flex;flex-wrap:wrap;gap:16px"></div>
-<script src="config.js"></script><script src="api.js"></script><script src="polaroid.js?v=4"></script>
+<script src="config.js"></script><script src="api.js"></script><script src="polaroid.js?v=5"></script>
 <script>(async()=>{const P=YBPola,o=document.getElementById('o');try{await P.fontsReady();const cfg=await YB.api('config');const room=cfg.rooms[0].room;
 const r=await YB.api('room',{room});const s=r.students[0];const img=await P.fetchImages([s.photo||s.thumb]);const t=await P.fetchTeacherImages(r.info);
 const add=c=>{c.style.width='420px';document.getElementById('g').appendChild(c)};

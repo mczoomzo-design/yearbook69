@@ -188,9 +188,9 @@
     badge(g, x0 + CW - PAD - 40, by - 10, 66, c1, (rnd() - .5) * .4, o.teacher ? starIcon : heartIcon);
     // สติกเกอร์หมวกรับปริญญา ด้านล่างซ้าย
     let c2 = pick(STK); if (c2 === c1) c2 = STK[(STK.indexOf(c1) + 2) % STK.length];
-    badge(g, x0 + PAD + 74, by + bottom - 92, 70, c2, -.12 + rnd() * .24, capIcon(o.year));
+    badge(g, x0 + PAD + 70, by + bottom - 78, 64, c2, -.12 + rnd() * .24, capIcon(o.year));
     // ลายเส้นประกาย ข้างชื่อเล่น
-    const ny = o.nameY, half = Math.min(textW / 2, CW / 2 - PAD - 150);
+    const ny = o.nameY, half = textW / 2;
     sparkle(g, x0 + CW / 2 + half + 40, ny - 50, 20, '#f2a541');
     sparkle(g, x0 + CW / 2 + half + 68, ny - 14, 11, '#e85d75');
     sparkle(g, x0 + CW / 2 - half - 44, ny - 24, 14, '#4f9bd9');
@@ -230,7 +230,7 @@
     let y = py + PH + 18;
     if (p.top) { g.fillStyle = PENCIL; g.font = '30px ' + F_TEXT; y += 34; g.fillText(p.top, cx, y); y += 4; }
     const big = p.nickname || p.fullName || '';
-    const bs = fitFont(g, big, F_HAND, p.top ? 80 : 96, 44, maxW);
+    const bs = fitFont(g, big, F_HAND, p.top ? 80 : 96, 40, o.deco === false ? maxW : maxW - 240);
     g.fillStyle = p.nickname ? '#1d1d1f' : INK;
     y += Math.round(bs * 1.02); g.fillText(big, cx, y);
     const nameY = y, textW = g.measureText(big).width;
