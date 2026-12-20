@@ -120,7 +120,7 @@
   function paperFill(g, x, y, w, h, base) {
     g.fillStyle = base; g.fillRect(x, y, w, h);
     const grd = g.createLinearGradient(x, y, x + w, y + h);
-    grd.addColorStop(0, 'rgba(255,255,255,.35)'); grd.addColorStop(1, 'rgba(0,0,0,.018)');
+    grd.addColorStop(0, 'rgba(255,255,255,.35)'); grd.addColorStop(1, 'rgba(255,255,255,0)');
     g.fillStyle = grd; g.fillRect(x, y, w, h);
   }
   function canvasOf(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
