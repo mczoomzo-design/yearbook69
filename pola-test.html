@@ -1,0 +1,11 @@
+<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><meta name="robots" content="noindex">
+<link href="https://fonts.googleapis.com/css2?family=Itim&family=Sriracha&display=swap" rel="stylesheet"></head>
+<body style="background:#556;margin:0;padding:10px"><div id="o" style="color:#fff;font:16px sans-serif">...</div><div id="g" style="display:flex;flex-wrap:wrap;gap:10px"></div>
+<script src="config.js"></script><script src="api.js"></script><script src="polaroid.js"></script>
+<script>(async()=>{const P=YBPola,o=document.getElementById('o');try{await P.fontsReady();const cfg=await YB.api('config');const room=location.hash.slice(1)?decodeURIComponent(location.hash.slice(1)):cfg.rooms[0].room;
+const r=await YB.api('room',{room});o.textContent=room+' '+r.students.length;const L=r.students.slice(0,4);
+const img=await P.fetchImages(L.map(s=>s.photo||s.thumb));const t=await P.fetchTeacherImages(r.info);o.textContent+=' teacherImgs:'+Object.keys(t).join(',')+' t1:'+(r.info.teacher1||'');
+const add=c=>{c.style.width='230px';document.getElementById('g').appendChild(c)};
+if(r.info.teacher1)add(P.polaroid({img:await P.loadImg(t.t1||''),fullName:r.info.teacher1,top:'ครูประจำชั้น '+room,foot:room},{png:true}));
+for(const s of L)add(P.polaroid({img:await P.loadImg(img[s.photo]||img[s.thumb]||''),nickname:s.nickname,fullName:s.fullName,foot:room+' · เลขที่ '+s.no,message:s.message},{png:true,withMsg:true}));
+o.textContent+=' done';}catch(e){o.textContent='ERR '+e.message}})();</script></body></html>

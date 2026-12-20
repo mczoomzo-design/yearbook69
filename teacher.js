@@ -51,6 +51,7 @@
         let c, col;
         if (S.tab === 'photos') { c = r.photos === r.total ? 'ครบ' : r.photos + '/' + r.total; col = r.photos === r.total ? 'var(--ok)' : '#7a2a1e'; }
         else if (S.tab === 'codes') { c = r.codes < r.total ? 'ยังไม่มีรหัส ' + (r.total - r.codes) : 'เข้าแล้ว ' + r.logins + '/' + r.total; col = r.codes < r.total ? '#7a2a1e' : 'var(--pencil)'; }
+        else if (S.tab === 'video') { c = 'รูป ' + r.photos + '/' + r.total; col = 'var(--pencil)'; }
         else { c = r.total + ' คน'; col = 'var(--pencil)'; }
         h += '<a href="#' + S.tab + '" data-room="' + esc(r.room) + '" aria-current="' + (r.room === S.room) + '"><span>' + esc(r.room) + '</span><small style="color:' + (r.room === S.room ? '#2b2210' : col) + '">' + esc(c) + '</small></a>';
       });
@@ -67,7 +68,7 @@
   /* ---------------- แท็บ ---------------- */
   function setTab() {
     const t = (location.hash.slice(1) || 'photos');
-    S.tab = ['photos', 'codes', 'messages', 'roster'].includes(t) ? t : 'photos';
+    S.tab = ['photos', 'codes', 'messages', 'roster', 'video'].includes(t) ? t : 'photos';
     $$('#tabs a').forEach(a => a.setAttribute('aria-current', a.dataset.tab === S.tab ? 'page' : 'false'));
   }
   window.addEventListener('hashchange', () => {
@@ -83,6 +84,7 @@
       if (S.room) S.data = await api('aRoom', { room: S.room });
       if (S.tab === 'photos') tabPhotos();
       else if (S.tab === 'codes') tabCodes();
+      else if (S.tab === 'video') tabVideo();
       else tabRoster();
     } catch (err) { handle(err); m.innerHTML = '<p class="err">' + esc(err.message) + '</p>'; }
   }
@@ -429,6 +431,188 @@
       if (!confirm('ลบห้อง ' + S.room + ' ทั้งหมดจริงไหม? ย้อนกลับไม่ได้')) return;
       try { const r = await api('aDeleteRoom', { room: S.room, confirm: S.room }); toast('ลบแล้ว ' + r.deleted + ' คน'); S.room = ''; await loadRooms(); openTab(); } catch (err) { handle(err); }
     };
+  }
+
+  /* ================= ดาวน์โหลดไปทำวิดีโอ ================= */
+  const V = { fmt: 'png', withMsg: false, cards: null, room: '', msgScope: 'approved' };
+  const vStatus = { approved: 'อนุมัติแล้ว', pending: 'รอตรวจ', hidden: 'ซ่อนแล้ว', '': '' };
+  function vClear() { if (V.cards) V.cards.forEach(c => URL.revokeObjectURL(c.url)); V.cards = null; }
+
+  function tabVideo() {
+    if (V.room !== S.room) { vClear(); V.room = S.room; }
+    const d = S.data, inf = d.info || {};
+    const nT = [inf.teacher1 || inf.t1, inf.teacher2 || inf.t2].filter(Boolean).length;
+    $('#main').innerHTML =
+      '<div class="row between" style="align-items:baseline"><h2 style="font-size:32px">ห้อง ' + esc(S.room) + ' · ไฟล์ทำวิดีโอ</h2><div style="color:var(--ink-soft)">นักเรียน ' + d.students.length + ' คน' + (nT ? ' · ครูประจำชั้น ' + nT + ' คน' : '') + '</div></div>' +
+      '<div class="item" style="gap:12px"><div class="hand" style="font-size:24px">1. รูปโพลารอยด์รายคน</div>' +
+      '<div class="muted" style="font-size:14px;line-height:1.6">ได้รูป 1 ไฟล์ต่อ 1 คน มีรูป ชื่อเล่น และชื่อ-นามสกุล ครูประจำชั้นได้ของตัวเองด้วย คนที่ยังไม่มีรูปจะได้การ์ดเงาคนแทน</div>' +
+      '<div class="row" style="gap:8px" role="radiogroup" aria-label="แบบไฟล์">' +
+      '<button type="button" class="btn small ' + (V.fmt === 'png' ? '' : 'line') + '" data-vf="png" aria-pressed="' + (V.fmt === 'png') + '">PNG พื้นหลังโปร่งใส</button>' +
+      '<button type="button" class="btn small ' + (V.fmt === 'jpg' ? '' : 'line') + '" data-vf="jpg" aria-pressed="' + (V.fmt === 'jpg') + '">JPG ไฟล์เล็ก</button></div>' +
+      '<label class="row" style="gap:8px;font-size:15px;cursor:pointer"><input type="checkbox" id="vMsg"' + (V.withMsg ? ' checked' : '') + ' style="width:20px;height:20px"> ใส่ข้อความใต้รูปที่นักเรียนเขียนถึงตัวเองด้วย (เฉพาะที่อนุมัติแล้ว)</label>' +
+      '<div class="row" style="gap:8px"><button type="button" class="btn red" id="vMake">' + ICON.eye + 'สร้างรูปทั้งห้อง</button>' +
+      '<button type="button" class="btn" id="vZip" hidden>' + ICON.down + 'บันทึกทั้งห้อง (.zip)</button></div>' +
+      '<div class="muted" style="font-size:14px" id="vProg" role="status"></div>' +
+      '<div class="slots" id="vGrid"></div></div>' +
+      '<div class="item" style="gap:12px"><div class="hand" style="font-size:24px">2. ข้อความที่นักเรียนเขียน</div>' +
+      '<div class="muted" style="font-size:14px;line-height:1.6">มีทั้งข้อความใต้รูปที่เขียนถึงตัวเอง และข้อความที่เขียนถึงเพื่อน บอกว่าใครเขียน ถึงใคร</div>' +
+      '<label class="lbl" for="vScope">เอาข้อความไหน</label><select id="vScope" class="field" style="font-size:16px;min-height:40px;max-width:420px">' +
+      '<option value="approved"' + (V.msgScope === 'approved' ? ' selected' : '') + '>เฉพาะที่อนุมัติแล้ว</option>' +
+      '<option value="all"' + (V.msgScope === 'all' ? ' selected' : '') + '>ทุกข้อความ (รวมที่รอตรวจและที่ซ่อน)</option></select>' +
+      '<div class="row" style="gap:8px">' +
+      '<button type="button" class="btn" id="vCsvRoom">' + ICON.down + 'ตารางข้อความห้องนี้ (.csv)</button>' +
+      '<button type="button" class="btn line" id="vCsvAll">' + ICON.down + 'ตารางข้อความทุกห้อง (.csv)</button>' +
+      '<button type="button" class="btn line" id="vNotes">' + ICON.down + 'การ์ดข้อความห้องนี้ (.zip)</button></div>' +
+      '<div class="muted" style="font-size:14px" id="vMProg" role="status"></div>' +
+      '<div class="muted" style="font-size:13px;line-height:1.6">ไฟล์ .csv เปิดด้วย Excel หรือ Google Sheets ได้ การ์ดข้อความเป็นรูป 1 ข้อความต่อ 1 ไฟล์ แบบไฟล์ตามที่เลือกในข้อ 1</div></div>';
+
+    $$('[data-vf]').forEach(b => b.onclick = () => { if (busy) return; V.fmt = b.dataset.vf; vClear(); tabVideo(); });
+    $('#vMsg').onchange = e => { V.withMsg = e.target.checked; vClear(); $('#vGrid').innerHTML = ''; $('#vZip').hidden = true; $('#vProg').textContent = ''; };
+    $('#vScope').onchange = e => { V.msgScope = e.target.value; };
+    $('#vMake').onclick = vMake;
+    $('#vZip').onclick = vZip;
+    $('#vCsvRoom').onclick = () => vMessages('csvRoom');
+    $('#vCsvAll').onclick = () => vMessages('csvAll');
+    $('#vNotes').onclick = () => vMessages('cards');
+    if (V.cards) vDrawGrid();
+  }
+
+  function vSetBusy(on) {
+    busy = on;
+    ['#vMake', '#vZip', '#vCsvRoom', '#vCsvAll', '#vNotes'].forEach(s => { if ($(s)) $(s).disabled = on; });
+    $$('[data-vf]').forEach(b => b.disabled = on);
+    if ($('#vMsg')) $('#vMsg').disabled = on;
+  }
+
+  async function vMake() {
+    const P = YBPola, d = S.data, inf = d.info || {}, room = S.room, png = V.fmt === 'png';
+    vClear(); $('#vGrid').innerHTML = ''; $('#vZip').hidden = true;
+    vSetBusy(true);
+    const prog = t => { if (V.room === room && $('#vProg')) $('#vProg').textContent = t; };
+    try {
+      prog('กำลังเตรียมตัวอักษร...');
+      await P.fontsReady();
+      const img = await P.fetchImages(d.students.map(s => s.photo || s.thumb), (i, n) => prog('กำลังโหลดรูปนักเรียน ' + i + ' / ' + n));
+      prog('กำลังโหลดรูปครูประจำชั้น...');
+      const timg = await P.fetchTeacherImages(inf);
+      const people = [];
+      [['t1', inf.teacher1], ['t2', inf.teacher2]].forEach(([k, name], i) => {
+        if (!name && !inf[k]) return;
+        people.push({ key: k, label: name || 'ครูประจำชั้น', src: timg[k] || '', p: { fullName: name || 'ครูประจำชั้น', top: 'ครูประจำชั้น ' + room, foot: room, tint: P.TINTS[(i + 3) % 4] },
+          file: P.roomTag(room) + '-00-teacher' + (i + 1) + '-' + P.safe(name || 'ครู') });
+      });
+      d.students.forEach(s => {
+        const msg = s.msgStatus === 'approved' ? s.message : '';
+        people.push({ key: 'n' + s.no, no: s.no, label: (s.nickname || s.fullName), src: img[s.photo] || img[s.thumb] || '',
+          p: { nickname: s.nickname, fullName: s.fullName, foot: room + ' · เลขที่ ' + s.no, message: msg, tint: P.TINTS[s.no % 4] },
+          file: P.roomTag(room) + '-' + P.pad2(s.no) + '-' + P.safe(s.nickname || s.fullName) });
+      });
+      const out = [];
+      for (let i = 0; i < people.length; i++) {
+        prog('กำลังวาดรูป ' + (i + 1) + ' / ' + people.length);
+        const it = people[i];
+        it.p.img = await P.loadImg(it.src);
+        const c = P.polaroid(it.p, { png, withMsg: V.withMsg });
+        const blob = await P.toBlob(c, png);
+        c.width = c.height = 0;
+        out.push({ label: it.label, no: it.no, name: it.file + (png ? '.png' : '.jpg'), blob, url: URL.createObjectURL(blob), noPhoto: !it.src });
+        await new Promise(r => setTimeout(r, 0));
+      }
+      if (V.room !== room) { out.forEach(c => URL.revokeObjectURL(c.url)); return; }
+      V.cards = out;
+      const miss = out.filter(c => c.noPhoto).length;
+      prog('เสร็จแล้ว ' + out.length + ' รูป' + (miss ? ' · ยังไม่มีรูป ' + miss + ' คน (ได้การ์ดเงาคน)' : '') + ' · แตะรูปเพื่อบันทึกทีละคน');
+      vDrawGrid();
+      $('#vZip').hidden = false;
+    } catch (err) { handle(err); prog(''); }
+    vSetBusy(false);
+  }
+
+  function vDrawGrid() {
+    $('#vGrid').innerHTML = V.cards.map((c, i) =>
+      '<div class="slot"><a class="pic" href="' + c.url + '" download="' + esc(c.name) + '" title="บันทึกรูปของ ' + esc(c.label) + '" style="aspect-ratio:auto;background:transparent;cursor:pointer">' +
+      '<img src="' + c.url + '" alt="โพลารอยด์ของ ' + esc(c.label) + '" style="position:static;width:100%;height:auto;object-fit:contain"></a>' +
+      '<div class="nm">' + (c.no ? c.no + '. ' : '') + esc(c.label) + '</div>' +
+      '<div class="act"><a class="btn line small" style="min-height:30px;font-size:12px;padding:0 10px" href="' + c.url + '" download="' + esc(c.name) + '">บันทึก</a></div></div>').join('');
+    $('#vZip').hidden = false;
+  }
+
+  async function vZip() {
+    if (!V.cards) return;
+    vSetBusy(true);
+    try {
+      $('#vProg').textContent = 'กำลังรวมไฟล์ .zip ...';
+      await YBPola.loadZip();
+      const zip = new JSZip(), dir = YBPola.roomTag(S.room) + '-polaroid';
+      V.cards.forEach(c => zip.file(dir + '/' + c.name, c.blob, { compression: 'STORE' }));
+      const blob = await zip.generateAsync({ type: 'blob' }, m => { $('#vProg').textContent = 'กำลังรวมไฟล์ .zip ' + Math.round(m.percent) + '%'; });
+      YBPola.save(blob, 'yearbook-' + (C.YEAR || '') + '-' + dir + '.zip');
+      $('#vProg').textContent = 'บันทึกไฟล์ .zip แล้ว ' + V.cards.length + ' รูป · ' + (blob.size / 1048576).toFixed(1) + ' MB';
+    } catch (err) { handle(err); }
+    vSetBusy(false);
+  }
+
+  /* ข้อความ: ดึงทั้งหมดจากหน้าตรวจข้อความ แล้วเติมชื่อจริง ชื่อเล่น จากรายชื่อแต่ละห้อง */
+  const vRoster = {};
+  async function rosterOf(room) {
+    if (!room) return {};
+    if (!vRoster[room]) vRoster[room] = api('aRoom', { room }).then(r => { const m = {}; r.students.forEach(s => { m[s.no] = s; }); return m; }).catch(e => { delete vRoster[room]; if (e.code === 'AUTH') throw e; return {}; });
+    return vRoster[room];
+  }
+  async function vMessages(kind) {
+    const P = YBPola, room = S.room, png = V.fmt === 'png';
+    const prog = t => { if ($('#vMProg')) $('#vMProg').textContent = t; };
+    vSetBusy(true);
+    try {
+      prog('กำลังโหลดข้อความ...');
+      const r = await api('aPending', { status: V.msgScope === 'all' ? 'all' : 'approved' });
+      let items = (r.items || []).filter(it => it.text);
+      if (kind !== 'csvAll') items = items.filter(it => it.type === 'msg' ? it.room === room : (it.toRoom === room || (kind === 'csvRoom' && it.room === room)));
+      if (!items.length) { prog('ไม่มีข้อความ' + (kind === 'csvAll' ? '' : 'ของห้อง ' + room) + (V.msgScope === 'approved' ? 'ที่อนุมัติแล้ว' : '')); vSetBusy(false); return; }
+      prog('กำลังเติมชื่อ...');
+      const rooms = new Set();
+      items.forEach(it => { rooms.add(it.room); if (it.toRoom) rooms.add(it.toRoom); });
+      const R = {};
+      for (const rm of rooms) R[rm] = await rosterOf(rm);
+      const rows = items.map(it => {
+        const self = it.type === 'msg';
+        const from = (R[it.room] || {})[it.no] || {}, to = self ? from : ((R[it.toRoom] || {})[it.toNo] || {});
+        return {
+          self, status: it.status || '', at: it.at || '', text: it.text,
+          toRoom: self ? it.room : it.toRoom, toNo: self ? it.no : it.toNo,
+          toNick: to.nickname || (self ? it.nickname : it.toName) || '', toName: to.fullName || (self ? it.name : '') || '',
+          fromRoom: it.room, fromNo: it.no, fromNick: from.nickname || (self ? it.nickname : it.name) || '', fromName: from.fullName || (self ? it.name : '') || ''
+        };
+      });
+      const num = rm => { const m = String(rm).match(/(\d+)\/(\d+)/); return m ? [-Number(m[1]), Number(m[2])] : [0, 0]; };
+      rows.sort((a, b) => { const x = num(a.toRoom), y = num(b.toRoom); return (x[0] - y[0]) || (x[1] - y[1]) || (a.toNo - b.toNo) || (b.self - a.self); });
+
+      if (kind === 'cards') {
+        await P.fontsReady(); await P.loadZip();
+        const zip = new JSZip(), dir = P.roomTag(room) + '-messages', seen = {};
+        for (let i = 0; i < rows.length; i++) {
+          prog('กำลังวาดการ์ดข้อความ ' + (i + 1) + ' / ' + rows.length);
+          const m = rows[i];
+          const c = P.noteCard({ kind: m.self ? 'self' : 'note', toNick: m.toNick, toName: m.toName, toRoom: m.toRoom + ' · เลขที่ ' + m.toNo, fromNick: m.fromNick, fromName: m.fromName, fromRoom: m.fromRoom + ' · เลขที่ ' + m.fromNo, text: m.text }, { png, i });
+          const key = P.pad2(m.toNo); seen[key] = (seen[key] || 0) + 1;
+          const name = P.roomTag(room) + '-' + key + '-' + P.safe(m.toNick || m.toName) + '-' + (m.self ? 'self' : P.pad2(seen[key]) + '-from-' + P.safe(m.fromNick || m.fromName)) + (png ? '.png' : '.jpg');
+          zip.file(dir + '/' + name, await P.toBlob(c, png), { compression: 'STORE' });
+          c.width = c.height = 0;
+          await new Promise(res => setTimeout(res, 0));
+        }
+        prog('กำลังรวมไฟล์ .zip ...');
+        const blob = await zip.generateAsync({ type: 'blob' });
+        P.save(blob, 'yearbook-' + (C.YEAR || '') + '-' + dir + '.zip');
+        prog('บันทึกการ์ดข้อความแล้ว ' + rows.length + ' ใบ · ' + (blob.size / 1048576).toFixed(1) + ' MB');
+      } else {
+        const head = ['ประเภท', 'ถึงห้อง', 'ถึงเลขที่', 'ถึง (ชื่อเล่น)', 'ถึง (ชื่อ-นามสกุล)', 'จากห้อง', 'จากเลขที่', 'จาก (ชื่อเล่น)', 'จาก (ชื่อ-นามสกุล)', 'ข้อความ', 'สถานะ', 'วันที่'];
+        const data = rows.map(m => [m.self ? 'เขียนถึงตัวเอง (ใต้รูป)' : 'เขียนถึงเพื่อน', m.toRoom, m.toNo, m.toNick, m.toName, m.fromRoom, m.fromNo, m.fromNick, m.fromName, m.text, vStatus[m.status] != null ? vStatus[m.status] : m.status, m.at]);
+        const tag = kind === 'csvAll' ? 'all-rooms' : P.roomTag(room);
+        P.save(P.csv([head].concat(data)), 'yearbook-' + (C.YEAR || '') + '-' + tag + '-messages.csv');
+        prog('บันทึกตารางแล้ว ' + rows.length + ' ข้อความ');
+      }
+    } catch (err) { handle(err); prog(''); }
+    vSetBusy(false);
   }
 
   /* ---------------- เริ่ม ---------------- */
