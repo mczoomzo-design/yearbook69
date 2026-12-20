@@ -125,6 +125,78 @@
   }
   function canvasOf(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
 
+
+  /* ---------- ของตกแต่ง: เทปกาว สติกเกอร์ และลายเส้นเล็ก ๆ ---------- */
+  const STK = ['#e85d75', '#f2a541', '#4f9bd9', '#5cb88a', '#9b7fd1'];
+  const TAPE = ['rgba(242,193,78,.78)', 'rgba(232,93,117,.6)', 'rgba(110,178,226,.65)', 'rgba(140,200,150,.68)'];
+  function tape(g, cx, cy, w, h, ang, col) {
+    g.save(); g.translate(cx, cy); g.rotate(ang);
+    g.fillStyle = col; g.fillRect(-w / 2, -h / 2, w, h);
+    g.fillStyle = 'rgba(255,255,255,.28)';
+    for (let x = -w / 2 + 10; x < w / 2; x += 26) g.fillRect(x, -h / 2, 10, h);
+    // ขอบหยัก ๆ ปลายเทป
+    g.globalCompositeOperation = 'destination-out';
+    for (const sx of [-w / 2, w / 2]) for (let y = -h / 2; y < h / 2; y += 8) { g.beginPath(); g.arc(sx, y + 4, 3.2, 0, Math.PI * 2); g.fill(); }
+    g.restore();
+  }
+  function heartPath(g, x, y, r) {
+    g.beginPath(); g.moveTo(x, y + r * .9);
+    g.bezierCurveTo(x - r * 1.5, y - r * .1, x - r * .9, y - r * 1.2, x, y - r * .45);
+    g.bezierCurveTo(x + r * .9, y - r * 1.2, x + r * 1.5, y - r * .1, x, y + r * .9); g.closePath();
+  }
+  function starPath(g, x, y, r, n, inner) {
+    g.beginPath();
+    for (let i = 0; i < n * 2; i++) { const a = -Math.PI / 2 + i * Math.PI / n, rr = i % 2 ? r * (inner || .45) : r; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
+    g.closePath();
+  }
+  /** สติกเกอร์วงกลมขอบขาว */
+  function badge(g, x, y, r, col, ang, icon) {
+    g.save(); g.translate(x, y); g.rotate(ang);
+    g.shadowColor = 'rgba(0,0,0,.22)'; g.shadowBlur = 10; g.shadowOffsetY = 4;
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.fill();
+    g.shadowColor = 'transparent';
+    g.fillStyle = col; g.beginPath(); g.arc(0, 0, r - 7, 0, Math.PI * 2); g.fill();
+    icon(g, r - 7);
+    g.restore();
+  }
+  function capIcon(text) {
+    return (g, r) => {
+      g.fillStyle = '#1d1d1f';
+      g.beginPath(); g.moveTo(0, -r * .62); g.lineTo(r * .78, -r * .3); g.lineTo(0, 0); g.lineTo(-r * .78, -r * .3); g.closePath(); g.fill();
+      g.beginPath(); g.moveTo(-r * .42, -r * .16); g.lineTo(-r * .42, r * .06); g.quadraticCurveTo(0, r * .26, r * .42, r * .06); g.lineTo(r * .42, -r * .16); g.lineTo(0, 0); g.closePath(); g.fill();
+      g.strokeStyle = '#f2c14e'; g.lineWidth = r * .07; g.beginPath(); g.moveTo(0, -r * .3); g.lineTo(r * .6, -r * .18); g.lineTo(r * .6, r * .22); g.stroke();
+      g.fillStyle = '#f2c14e'; g.beginPath(); g.arc(r * .6, r * .26, r * .09, 0, Math.PI * 2); g.fill();
+      if (text) { g.fillStyle = '#fff'; g.font = Math.round(r * .36) + 'px ' + F_TEXT; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 0, r * .55); }
+    };
+  }
+  const heartIcon = (g, r) => { g.fillStyle = '#fff'; heartPath(g, 0, r * .05, r * .5); g.fill(); };
+  const starIcon = (g, r) => { g.fillStyle = '#fff'; starPath(g, 0, r * .05, r * .62, 5, .46); g.fill(); };
+  function sparkle(g, x, y, r, col) { g.fillStyle = col; starPath(g, x, y, r, 4, .28); g.fill(); }
+  function doodleHeart(g, x, y, r, col, ang) { g.save(); g.translate(x, y); g.rotate(ang); g.strokeStyle = col; g.lineWidth = 4; g.lineJoin = 'round'; heartPath(g, 0, 0, r); g.stroke(); g.restore(); }
+
+  /** ตกแต่งโพลารอยด์ (สุ่มแบบคงที่ตามเลขที่ ทุกครั้งที่สร้างได้เหมือนเดิม) */
+  function decorate(g, o) {
+    let sd = (o.seed || 0) * 9301 + 49297;
+    const rnd = () => { sd = (sd * 9301 + 49297) % 233280; return sd / 233280; };
+    const pick = a => a[Math.floor(rnd() * a.length)];
+    const { x0, y0, CW, PAD, PH, bottom, textW } = o;
+    const py = y0 + PAD, by = py + PH;
+    // เทปกาวด้านบน ทับขอบการ์ดกับรูป
+    tape(g, x0 + CW / 2 + (rnd() - .5) * 160, y0 + 18, 230, 62, (rnd() - .5) * .16, pick(TAPE));
+    // สติกเกอร์มุมรูป (ล่างขวา) ทับขอบรูปนิด ๆ
+    const c1 = pick(STK);
+    badge(g, x0 + CW - PAD - 40, by - 10, 66, c1, (rnd() - .5) * .4, o.teacher ? starIcon : heartIcon);
+    // สติกเกอร์หมวกรับปริญญา ด้านล่างซ้าย
+    let c2 = pick(STK); if (c2 === c1) c2 = STK[(STK.indexOf(c1) + 2) % STK.length];
+    badge(g, x0 + PAD + 74, by + bottom - 92, 70, c2, -.12 + rnd() * .24, capIcon(o.year));
+    // ลายเส้นประกาย ข้างชื่อเล่น
+    const ny = o.nameY, half = Math.min(textW / 2, CW / 2 - PAD - 150);
+    sparkle(g, x0 + CW / 2 + half + 40, ny - 50, 20, '#f2a541');
+    sparkle(g, x0 + CW / 2 + half + 68, ny - 14, 11, '#e85d75');
+    sparkle(g, x0 + CW / 2 - half - 44, ny - 24, 14, '#4f9bd9');
+    doodleHeart(g, x0 + CW - PAD - 70, by + bottom - 110, 20, '#e85d75', .25);
+  }
+
   /**
    * โพลารอยด์ 1 ใบ
    * p = { img: HTMLImageElement|null, nickname, fullName, top (บรรทัดเล็กบนสุดใต้รูป เช่น ครูประจำชั้น), foot (บรรทัดล่าง เช่น ม.6/1 · เลขที่ 5), message, tint }
@@ -159,18 +231,20 @@
     if (p.top) { g.fillStyle = PENCIL; g.font = '30px ' + F_TEXT; y += 34; g.fillText(p.top, cx, y); y += 4; }
     const big = p.nickname || p.fullName || '';
     const bs = fitFont(g, big, F_HAND, p.top ? 80 : 96, 44, maxW);
-    g.fillStyle = p.nickname ? SEAL : INK;
+    g.fillStyle = p.nickname ? '#1d1d1f' : INK;
     y += Math.round(bs * 1.02); g.fillText(big, cx, y);
+    const nameY = y, textW = g.measureText(big).width;
     if (p.nickname && p.fullName) {
-      const fs = fitFont(g, p.fullName, F_TEXT, 50, 28, maxW);
+      const fs = fitFont(g, p.fullName, F_TEXT, 50, 28, o.deco === false ? maxW : maxW - 300);
       g.fillStyle = INK; y += Math.round(fs * 1.35); g.fillText(p.fullName, cx, y);
     }
     if (o.withMsg) {
       g.font = '36px ' + F_HAND; g.fillStyle = SOFT;
-      const lines = p.message ? clamp(g, wrap(g, p.message, maxW), 3, maxW) : [];
+      const mw = o.deco === false ? maxW : maxW - 300, lines = p.message ? clamp(g, wrap(g, p.message, mw), 3, mw) : [];
       let my = Math.max(py + PH + 300 + 30, y + 60);
       lines.forEach(l => { g.fillText(l, cx, my); my += 50; });
     }
+    if (o.deco !== false) decorate(g, { x0, y0, CW, PAD, PH, bottom, nameY, textW, seed: p.seed, year: p.year, teacher: !p.nickname && !!p.top });
     if (p.foot) {
       g.fillStyle = PENCIL; g.font = '26px ' + F_TEXT; g.textAlign = 'right';
       g.fillText(p.foot, x0 + CW - PAD, y0 + CH - 22);

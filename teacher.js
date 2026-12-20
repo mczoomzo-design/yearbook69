@@ -503,13 +503,13 @@
       const people = [];
       [['t1', inf.teacher1], ['t2', inf.teacher2]].forEach(([k, name], i) => {
         if (!name && !inf[k]) return;
-        people.push({ key: k, label: name || 'ครูประจำชั้น', src: timg[k] || '', p: { fullName: name || 'ครูประจำชั้น', top: 'ครูประจำชั้น ' + room, foot: room, tint: P.TINTS[(i + 3) % 4] },
+        people.push({ key: k, label: name || 'ครูประจำชั้น', src: timg[k] || '', p: { fullName: name || 'ครูประจำชั้น', top: 'ครูประจำชั้น ' + room, foot: room, tint: P.TINTS[(i + 3) % 4], seed: 100 + i, year: C.YEAR || '' },
           file: P.roomTag(room) + '-00-teacher' + (i + 1) + '-' + P.safe(name || 'ครู') });
       });
       d.students.forEach(s => {
         const msg = s.msgStatus === 'approved' ? s.message : '';
         people.push({ key: 'n' + s.no, no: s.no, label: (s.nickname || s.fullName), src: img[s.photo] || img[s.thumb] || '',
-          p: { nickname: s.nickname, fullName: s.fullName, foot: room + ' · เลขที่ ' + s.no, message: msg, tint: P.TINTS[s.no % 4] },
+          p: { nickname: s.nickname, fullName: s.fullName, foot: room + ' · เลขที่ ' + s.no, message: msg, tint: P.TINTS[s.no % 4], seed: s.no, year: C.YEAR || '' },
           file: P.roomTag(room) + '-' + P.pad2(s.no) + '-' + P.safe(s.nickname || s.fullName) });
       });
       const out = [];
