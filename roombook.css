@@ -1,0 +1,93 @@
+/* หน้าห้องแบบสมุด (public.html) */
+.rb-stage{display:flex;flex-direction:column;align-items:center;min-height:200px}
+.rb{width:100%;display:flex;flex-direction:column;align-items:center;gap:16px}
+.rb-book{position:relative;display:grid;grid-template-columns:1fr 1fr;width:min(100%,1080px);perspective:2600px;touch-action:pan-y;margin:14px 0 4px}
+.rb[data-mode=single] .rb-book{grid-template-columns:1fr;width:min(100%,460px)}
+.rb[data-mode=spread][data-state=closed] .rb-book{transform:translateX(-25%)}
+.rb[data-mode=single] .rb-l{display:none}
+.rb[data-state=closed] .rb-l,.rb.opening .rb-l{visibility:hidden}
+
+/* แผ่นปกแข็งด้านหลังกระดาษ (เห็นขอบเมื่อเปิด) */
+.rb-slot{position:relative;height:var(--ph,640px);z-index:1}
+.rb-slot::before{content:'';position:absolute;z-index:-1;background:var(--kraft);box-shadow:0 22px 40px rgba(0,0,0,.45)}
+.rb-r::before{inset:-10px -12px -12px -2px;border-radius:6px 14px 14px 6px}
+.rb-l::before{inset:-10px -2px -12px -12px;border-radius:14px 6px 6px 14px}
+.rb[data-mode=single] .rb-r::before{inset:-10px -10px -12px -10px;border-radius:8px 14px 14px 8px}
+.rb[data-state=closed]:not(.closing) .rb-slot::before{display:none}
+
+/* กระดาษ */
+.rb-page{position:absolute;inset:0;overflow:hidden;background:var(--paper);padding:30px 22px 44px;
+  background-image:repeating-linear-gradient(transparent 0 31px,var(--line) 31px 32px);background-position:0 14px}
+.rb-page.side-r{border-radius:3px 10px 10px 3px;box-shadow:inset 22px 0 24px -16px rgba(0,0,0,.38)}
+.rb-page.side-l{border-radius:10px 3px 3px 10px;box-shadow:inset -22px 0 24px -16px rgba(0,0,0,.38)}
+.rb-back{background:#efe6d2;background-image:none}
+.rb-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:30px 20px;align-content:start}
+.rb-num{position:absolute;left:0;right:0;bottom:12px;text-align:center;font:400 16px/1 'Sriracha',cursive;color:var(--pencil)}
+.rb-empty{text-align:center;color:var(--pencil);font-size:22px;padding-top:30%}
+.rb-measure{position:absolute;left:0;top:0;visibility:hidden;pointer-events:none}
+.rb-measure .rb-page{position:relative;inset:auto;height:auto}
+
+/* ใบรองปก (ด้านในปก / ท้ายเล่ม) */
+.rb-end{background:#ecdfc1;background-image:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;color:var(--ink-soft);padding:24px}
+.rb-end.side-l{border-radius:12px 4px 4px 12px;box-shadow:inset 0 0 0 10px var(--kraft),inset -22px 0 22px -8px rgba(0,0,0,.3)}
+.rb-end.side-r{border-radius:4px 12px 12px 4px;box-shadow:inset 0 0 0 10px var(--kraft),inset 22px 0 22px -8px rgba(0,0,0,.3)}
+.rb-end-room{font-size:34px;color:var(--ink)}
+
+/* โพลารอยด์ในสมุด: ตัดข้อความยาวให้ทุกใบสูงเท่ากัน */
+.rb .pol .full,.rb .pol .q{display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden}
+.rb .pol .full{-webkit-line-clamp:2}
+.rb .pol .q{-webkit-line-clamp:3}
+.rb .pol .rb-nonick{min-height:1.2em}
+.rb .pol.hit{outline:4px solid var(--gold);outline-offset:4px;animation:rbHit 1.1s ease}
+@keyframes rbHit{30%{transform:rotate(0deg) scale(1.06)}}
+.rb[data-mode=single] .rb-page{padding:26px 14px 40px}
+.rb[data-mode=single] .rb-grid{gap:26px 12px}
+.rb[data-mode=single] .pol{padding:7px 7px 10px;gap:3px}
+.rb[data-mode=single] .pol .full{font-size:14px}
+.rb[data-mode=single] .pol .nick{font-size:16px}
+.rb[data-mode=single] .pol .q{font-size:12px}
+.rb[data-mode=single] .noseal{min-width:26px;height:26px;font-size:13px}
+
+/* หน้าครูประจำชั้น */
+.rb-tpage{overflow:auto}
+.rb-tsec .tsec{display:flex!important;flex-direction:column;gap:14px}
+.rb-tsec .tsec-h{color:var(--ink);font-size:24px}
+.rb-tsec .tpol{width:min(160px,calc(50% - 9px))}
+.rb-tsec .tmsg{padding-left:22px;box-shadow:0 6px 14px rgba(0,0,0,.2)}
+
+/* ปกหน้า */
+.rb-cover{position:absolute;top:0;bottom:0;left:50%;width:50%;z-index:5;padding:0;margin:0;border:0;background:none;cursor:pointer;
+  transform-origin:0 50%;transform-style:preserve-3d;font:inherit;color:inherit;border-radius:4px 14px 14px 4px}
+.rb[data-mode=single] .rb-cover{left:0;width:100%}
+.rb[data-state=open] .rb-cover:not(.anim){display:none}
+.rb-cvf,.rb-cvb{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.rb-cvf{border-radius:4px 14px 14px 4px;justify-content:center;gap:22px;padding:30px 24px}
+.rb-cvf .ribbon{right:48px;width:28px;height:120px}
+.rb-cvf .label{padding:26px 34px 20px;max-width:88%;gap:6px}
+.rb-room{font-size:clamp(40px,8vw,64px);line-height:1.15;white-space:nowrap}
+.rb-meta{font-size:17px;letter-spacing:1px}
+.rb-tap{font-size:22px;color:#fdf3dc;opacity:.92;display:inline-flex;align-items:center;gap:8px}
+.rb-tap::before{content:'';width:10px;height:10px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 0 rgba(242,193,78,.7);animation:rbPing 1.8s ease-out infinite}
+@keyframes rbPing{70%{box-shadow:0 0 0 12px rgba(242,193,78,0)}100%{box-shadow:0 0 0 0 rgba(242,193,78,0)}}
+.rb-cvb{transform:rotateY(180deg);border-radius:12px 4px 4px 12px;box-shadow:inset 0 0 0 10px var(--kraft),inset -22px 0 22px -8px rgba(0,0,0,.3)}
+.rb[data-state=closed] .rb-cover:not(.anim){transition:transform .25s ease}
+.rb[data-state=closed] .rb-cover:not(.anim):hover{transform:translateY(-4px)}
+.rb-cover:focus-visible{outline:3px solid var(--gold);outline-offset:6px}
+
+/* หน้าที่กำลังพลิก */
+.rb-leaf{position:absolute;top:0;height:var(--ph,640px);z-index:4;transform-style:preserve-3d;pointer-events:none}
+.rb-leaf.r{left:50%;width:50%;transform-origin:0 50%}
+.rb-leaf.l{left:0;width:50%;transform-origin:100% 50%}
+.rb-leaf.one{left:0;width:100%;transform-origin:0 50%}
+.rb-face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.rb-face.back{transform:rotateY(180deg)}
+
+/* ปุ่มพลิกหน้า */
+.rb-nav{position:sticky;bottom:12px;z-index:6;display:flex;align-items:center;gap:10px;background:rgba(20,29,48,.88);border-radius:999px;padding:6px 8px;box-shadow:0 8px 20px rgba(0,0,0,.35);color:#fff}
+.rb[data-state=closed] .rb-nav,.rb[data-state=closed] .rb-hint{visibility:hidden}
+.rb-btn{width:46px;height:46px;border-radius:50%;border:0;background:var(--gold);color:#2b2210;font-size:30px;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0 0 4px}
+.rb-btn:disabled{opacity:.35;cursor:default}
+.rb-at{min-width:118px;text-align:center;font-size:16px}
+.rb-shut{border:1.5px solid rgba(255,255,255,.5);background:none;color:#fff;border-radius:999px;min-height:40px;padding:0 14px;cursor:pointer;font-size:15px}
+.rb-hint{font-size:14px;color:rgba(255,255,255,.7);margin-top:-6px}
+@media (max-width:600px){.rb-sec{padding:16px 8px!important}.rb-at{min-width:92px;font-size:15px}}
