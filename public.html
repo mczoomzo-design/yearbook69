@@ -8,6 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Itim&family=Sriracha&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="roombook.css?v=2">
 </head>
 <body>
 <div class="wrap wide stack" style="gap:24px">
@@ -32,12 +33,13 @@
   <div class="stack" style="gap:14px">
     <div class="row">
       <label for="find" style="color:#fff">ค้นหาเพื่อน</label>
-      <input id="find" class="box-field" style="flex:1 1 280px;max-width:460px;border-radius:999px;background:var(--paper);padding:0 18px;min-height:44px" placeholder="ค้นหาชื่อ ชื่อเล่น หรือเลขที่ในห้องนี้">
+      <input id="find" class="box-field" type="search" enterkeyhint="search" style="flex:1 1 280px;max-width:460px;border-radius:999px;background:var(--paper);padding:0 18px;min-height:44px" placeholder="ค้นหาชื่อ ชื่อเล่น หรือเลขที่ในห้องนี้">
+      <span class="desk-muted" id="findInfo" aria-live="polite" style="font-size:15px"></span>
     </div>
     <div class="row" role="tablist" aria-label="เลือกห้อง" id="pills" style="gap:8px"></div>
   </div>
 
-  <section style="background:rgba(255,255,255,.06);border-radius:10px;padding:24px" class="stack">
+  <section style="background:rgba(255,255,255,.06);border-radius:10px;padding:24px" class="stack rb-sec">
     <div class="row between on-desk" style="align-items:baseline">
       <h2 style="font-size:34px" id="roomTitle"></h2>
       <div class="row" style="gap:12px">
@@ -45,15 +47,14 @@
         <a class="btn" id="dl" href="download.html"></a>
       </div>
     </div>
-    <div id="teacherBox"></div>
-    <div class="grid" id="grid"><div class="loading" style="grid-column:1/-1"><span class="spin"></span> กำลังโหลด...</div></div>
-    <p class="center desk-muted" id="nores" hidden>ไม่พบชื่อที่ค้นหา</p>
+    <div class="rb-stage" id="grid"><div class="loading"><span class="spin"></span> กำลังโหลด...</div></div>
   </section>
 
   <p class="center desk-muted" style="font-size:15px">หน้านี้แสดงชื่อ-นามสกุล ชื่อเล่น และข้อความใต้รูป ส่วนข้อความที่เพื่อนเขียนถึงกันจะเห็นเฉพาะนักเรียนที่ใส่รหัส</p>
 </div>
 <script src="config.js"></script>
 <script src="api.js"></script>
+<script src="roombook.js?v=2"></script>
 <script>
 (function () {
   const { $, $$, api, esc, polaroid, ICON, C, demoBar, photoUrl } = YB;
@@ -61,6 +62,7 @@
   $('#school').textContent = C.SCHOOL; $('#yb').textContent = 'หนังสือรุ่น ' + C.YEAR;
   $('#lockIc').outerHTML = ICON.lock; $('#viewOnly').innerHTML = ICON.eye + ' ดูได้อย่างเดียว · เรียงตามเลขที่';
   let CFG, current;
+  const BOOK = YB.roomBook($('#grid'));
 
   async function show(room) {
     current = room;
@@ -69,25 +71,27 @@
     $('#roomTitle').textContent = 'ห้อง ' + room;
     $('#dl').innerHTML = ICON.down + 'เก็บห้องนี้เป็น PDF หรือรูปภาพ';
     $('#dl').href = 'download.html?room=' + encodeURIComponent(room);
-    $('#grid').innerHTML = '<div class="loading" style="grid-column:1/-1"><span class="spin"></span> กำลังโหลด...</div>';
-    $('#teacherBox').innerHTML = '';
+    $('#grid').innerHTML = '<div class="loading"><span class="spin"></span> กำลังโหลด...</div>';
+    $('#findInfo').textContent = '';
     try {
       const d = await api('room', { room });
       if (current !== room) return;
-      const ts = YB.teacherSection(room, d.info);
-      $('#teacherBox').innerHTML = ts ? ts + '<h2 class="students-h">นักเรียน ' + d.students.length + ' คน</h2>' : '';
-      $('#grid').innerHTML = d.students.map(s => polaroid(s)).join('');
-      YB.reveal('#teacherBox .pol, #teacherBox .tmsg, #grid .pol');
-      filter();
-    } catch (err) { $('#grid').innerHTML = '<p class="err" style="color:#ffb4ab;grid-column:1/-1">' + esc(err.message) + '</p>'; }
+      BOOK.set({ room, year: (CFG && CFG.year) || C.YEAR, students: d.students, teacherHtml: YB.teacherSection(room, d.info) });
+      if ($('#find').value.trim()) filter();
+    } catch (err) { $('#grid').innerHTML = '<p class="err" style="color:#ffb4ab">' + esc(err.message) + '</p>'; }
   }
+  // ค้นหาเพื่อน: พลิกสมุดไปหน้าที่มีชื่อนั้น กด Enter เพื่อไปคนถัดไป
   function filter() {
-    const q = $('#find').value.trim().toLowerCase();
-    let n = 0;
-    $$('#grid .pol').forEach(p => { const ok = !q || p.dataset.name.includes(q); p.hidden = !ok; if (ok) n++; });
-    $('#nores').hidden = n > 0 || !$$('#grid .pol').length;
+    const q = $('#find').value.trim();
+    const n = BOOK.search(q);
+    $('#findInfo').textContent = !q ? '' : !n ? 'ไม่พบชื่อที่ค้นหา' : n === 1 ? 'พบ 1 คน' : 'พบ ' + n + ' คน · กด Enter เพื่อไปคนถัดไป';
   }
   $('#find').addEventListener('input', filter);
+  $('#find').addEventListener('keydown', e => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault(); BOOK.nextHit();
+    $('#grid').scrollIntoView({ behavior: YB.calm() ? 'auto' : 'smooth', block: 'start' });
+  });
 
   api('config').then(cfg => {
     CFG = cfg;
