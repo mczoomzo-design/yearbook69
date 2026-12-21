@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>หนังสือรุ่น · สำหรับบุคคลทั่วไป</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Itim&family=Sriracha&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="roombook.css?v=2">
+</head>
+<body>
+<div class="wrap wide stack" style="gap:24px">
+  <div class="row between on-desk">
+    <div style="font-size:16px"><span id="school"></span> · <span class="hand" id="yb"></span></div>
+    <a class="btn ghost" style="border-color:var(--gold);color:var(--gold)" href="index.html"><span id="lockIc"></span>นักเรียน ใส่รหัสเพื่อเขียนข้อความ</a>
+  </div>
+
+  <div class="row" style="gap:28px;align-items:center">
+    <div class="paper tilt-l stack enter-up" style="--rot:-.6deg;flex:999 1 420px;gap:10px;padding:30px 30px 28px 64px;background-image:linear-gradient(90deg,transparent 44px,var(--margin) 44px,var(--margin) 45.5px,transparent 45.5px),repeating-linear-gradient(transparent 0 35px,var(--line) 35px 36px);background-position:0 0,0 18px">
+      <div class="muted" style="font-size:15px" id="sub"></div>
+      <h1 style="font-size:clamp(36px,5vw,54px)">หนังสือรุ่นของเรา</h1>
+      <p style="margin:0;font-size:17px;line-height:2.1;color:var(--ink-soft)">ร่วมแสดงความยินดีกับนักเรียนที่กำลังจะจบการศึกษา เปิดดูรูปและข้อความของนักเรียนทุกห้องได้เลย ไม่ต้องใส่รหัส</p>
+      <div class="row" id="levels" style="font-size:15px;gap:8px 18px"></div>
+    </div>
+    <div aria-hidden="true" style="flex:1 1 240px;display:flex;justify-content:center">
+      <div class="book drop float" style="width:240px;height:300px;--rot:3deg"><div class="ribbon" style="right:36px"></div>
+        <div class="label"><div style="font-size:13px;letter-spacing:2px" id="coverYear"></div><div class="hand" style="font-size:34px;line-height:1.2">หนังสือรุ่น</div></div></div>
+    </div>
+  </div>
+
+  <div class="stack" style="gap:14px">
+    <div class="row">
+      <label for="find" style="color:#fff">ค้นหาเพื่อน</label>
+      <input id="find" class="box-field" type="search" enterkeyhint="search" style="flex:1 1 280px;max-width:460px;border-radius:999px;background:var(--paper);padding:0 18px;min-height:44px" placeholder="ค้นหาชื่อ ชื่อเล่น หรือเลขที่ในห้องนี้">
+      <span class="desk-muted" id="findInfo" aria-live="polite" style="font-size:15px"></span>
+    </div>
+    <div class="row" role="tablist" aria-label="เลือกห้อง" id="pills" style="gap:8px"></div>
+  </div>
+
+  <section style="background:rgba(255,255,255,.06);border-radius:10px;padding:24px" class="stack rb-sec">
+    <div class="row between on-desk" style="align-items:baseline">
+      <h2 style="font-size:34px" id="roomTitle"></h2>
+      <div class="row" style="gap:12px">
+        <span class="desk-muted" style="font-size:15px;display:inline-flex;gap:8px;align-items:center" id="viewOnly"></span>
+        <a class="btn" id="dl" href="download.html"></a>
+      </div>
+    </div>
+    <div class="rb-stage" id="grid"><div class="loading"><span class="spin"></span> กำลังโหลด...</div></div>
+  </section>
+
+  <p class="center desk-muted" style="font-size:15px">หน้านี้แสดงชื่อ-นามสกุล ชื่อเล่น และข้อความใต้รูป ส่วนข้อความที่เพื่อนเขียนถึงกันจะเห็นเฉพาะนักเรียนที่ใส่รหัส</p>
+</div>
+<script src="config.js"></script>
+<script>window.YB_CONFIG.API_URL = "";</script>
+<script src="api.js"></script>
+<script src="roombook.js?v=2"></script>
+<script>
+(function () {
+  const { $, $$, api, esc, polaroid, ICON, C, demoBar, photoUrl } = YB;
+  demoBar();
+  $('#school').textContent = C.SCHOOL; $('#yb').textContent = 'หนังสือรุ่น ' + C.YEAR;
+  $('#lockIc').outerHTML = ICON.lock; $('#viewOnly').innerHTML = ICON.eye + ' ดูได้อย่างเดียว · เรียงตามเลขที่';
+  let CFG, current;
+  const BOOK = YB.roomBook($('#grid'));
+
+  async function show(room) {
+    current = room;
+    history.replaceState(null, '', '#' + encodeURIComponent(room));
+    $$('#pills .pill').forEach(p => { const on = p.dataset.room === room; p.classList.toggle('on', on); p.setAttribute('aria-selected', on); });
+    $('#roomTitle').textContent = 'ห้อง ' + room;
+    $('#dl').innerHTML = ICON.down + 'เก็บห้องนี้เป็น PDF หรือรูปภาพ';
+    $('#dl').href = 'download.html?room=' + encodeURIComponent(room);
+    $('#grid').innerHTML = '<div class="loading"><span class="spin"></span> กำลังโหลด...</div>';
+    $('#findInfo').textContent = '';
+    try {
+      const d = await api('room', { room });
+      if (current !== room) return;
+      BOOK.set({ room, year: (CFG && CFG.year) || C.YEAR, students: d.students, teacherHtml: YB.teacherSection(room, d.info) });
+      if ($('#find').value.trim()) filter();
+    } catch (err) { $('#grid').innerHTML = '<p class="err" style="color:#ffb4ab">' + esc(err.message) + '</p>'; }
+  }
+  // ค้นหาเพื่อน: พลิกสมุดไปหน้าที่มีชื่อนั้น กด Enter เพื่อไปคนถัดไป
+  function filter() {
+    const q = $('#find').value.trim();
+    const n = BOOK.search(q);
+    $('#findInfo').textContent = !q ? '' : !n ? 'ไม่พบชื่อที่ค้นหา' : n === 1 ? 'พบ 1 คน' : 'พบ ' + n + ' คน · กด Enter เพื่อไปคนถัดไป';
+  }
+  $('#find').addEventListener('input', filter);
+  $('#find').addEventListener('keydown', e => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault(); BOOK.nextHit();
+    $('#grid').scrollIntoView({ behavior: YB.calm() ? 'auto' : 'smooth', block: 'start' });
+  });
+
+  api('config').then(cfg => {
+    CFG = cfg;
+    $('#sub').textContent = 'ปีการศึกษา ' + cfg.year + ' · ' + cfg.school;
+    $('#coverYear').textContent = 'ปีการศึกษา ' + cfg.year;
+    const lv = {};
+    cfg.rooms.forEach(r => { const k = (r.room.match(/^ม\.\d+/) || ['อื่น ๆ'])[0]; lv[k] = (lv[k] || 0) + 1; });
+    $('#levels').innerHTML = Object.keys(lv).map(k => '<span>' + esc(k) + ' · ' + lv[k] + ' ห้อง</span>').join('');
+    if (!cfg.rooms.length) { $('#grid').innerHTML = '<p class="desk-muted">ยังไม่มีรายชื่อนักเรียน</p>'; return; }
+    $('#pills').innerHTML = cfg.rooms.map(r => '<button type="button" role="tab" class="pill" data-room="' + esc(r.room) + '">' + esc(r.room) + '</button>').join('');
+    $$('#pills .pill').forEach(p => p.onclick = () => show(p.dataset.room));
+    const want = decodeURIComponent(location.hash.slice(1));
+    show(cfg.rooms.some(r => r.room === want) ? want : cfg.rooms[0].room);
+  }).catch(err => { $('#grid').innerHTML = '<p style="color:#ffb4ab">' + esc(err.message) + '</p>'; });
+})();
+</script>
+</body>
+</html>

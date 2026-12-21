@@ -1,7 +1,7 @@
 /* หน้าห้องแบบสมุด (public.html) */
 .rb-stage{display:flex;flex-direction:column;align-items:center;min-height:200px}
 .rb{width:100%;display:flex;flex-direction:column;align-items:center;gap:16px}
-.rb-book{position:relative;display:grid;grid-template-columns:1fr 1fr;width:min(100%,1080px);perspective:2600px;touch-action:pan-y;margin:14px 0 4px}
+.rb-book{position:relative;display:grid;grid-template-columns:1fr 1fr;width:min(100%,1080px);perspective:3600px;touch-action:pan-y;margin:14px 0 4px}
 .rb[data-mode=single] .rb-book{grid-template-columns:1fr;width:min(100%,460px)}
 .rb[data-mode=spread][data-state=closed] .rb-book{transform:translateX(-25%)}
 .rb[data-mode=single] .rb-l{display:none}
@@ -84,7 +84,7 @@
 
 /* ปุ่มพลิกหน้า */
 .rb-nav{position:sticky;bottom:12px;z-index:6;display:flex;align-items:center;gap:10px;background:rgba(20,29,48,.88);border-radius:999px;padding:6px 8px;box-shadow:0 8px 20px rgba(0,0,0,.35);color:#fff}
-.rb[data-state=closed] .rb-nav,.rb[data-state=closed] .rb-hint{visibility:hidden}
+.rb[data-state=closed] .rb-nav,.rb[data-state=closed] .rb-hint{display:none}
 .rb-btn{width:46px;height:46px;border-radius:50%;border:0;background:var(--gold);color:#2b2210;font-size:30px;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0 0 4px}
 .rb-btn:disabled{opacity:.35;cursor:default}
 .rb-at{min-width:118px;text-align:center;font-size:16px}
