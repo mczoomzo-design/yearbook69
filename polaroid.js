@@ -43,7 +43,7 @@
   /** รูปครู: ลองรูปเต็มก่อน ถ้าระบบไม่ให้ ใช้รูปย่อแทน */
   async function fetchTeacherImages(info) {
     const out = {};
-    for (const k of ['t1', 't2']) {
+    for (const k of ['t1', 't2', 't3']) {
       const full = info[k], th = info[k + 'Thumb'];
       for (const id of [full, th]) {
         if (!id) continue;

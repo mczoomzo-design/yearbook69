@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Itim&family=Sriracha&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2">
 <style>
 .chip{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.1);border-radius:999px;padding:6px 14px 6px 6px;color:#fff;text-decoration:none}
 .chip:hover{color:#fff;background:rgba(255,255,255,.16)}
@@ -34,7 +34,7 @@
   <main id="view" class="stack" style="gap:18px"><div class="loading"><span class="spin"></span> กำลังเปิดหนังสือ...</div></main>
 </div>
 <script src="config.js"></script>
-<script src="api.js"></script>
+<script src="api.js?v=2"></script>
 <script>
 (function () {
   const { $, $$, api, store, esc, toast, polaroid, photoUrl, ICON, SIL, TINTS, demoBar, C } = YB;
@@ -105,7 +105,7 @@
       (room === ME.room ? '<a class="btn ghost" style="border-color:var(--gold);color:var(--gold)" href="#/p/' + enc(room) + '/' + ME.no + '">ข้ามไปรูปของฉัน · เลขที่ ' + ME.no + '</a>' : '') +
       '<a class="btn" href="download.html?room=' + enc(room) + '">' + ICON.down + 'เก็บเป็น PDF หรือรูปภาพ</a></div>' +
       YB.teacherSection(room, d.info) +
-      (d.info && (d.info.teacher1 || d.info.teacher2 || d.info.group) ? '<h2 class="students-h">นักเรียน ' + n + ' คน</h2>' : '') +
+      (d.info && (d.info.teacher1 || d.info.teacher2 || d.info.teacher3 || d.info.group) ? '<h2 class="students-h">นักเรียน ' + n + ' คน</h2>' : '') +
       '<div class="grid" id="grid" style="margin-top:6px">' + d.students.map(s => polaroid(s, { href: '#/p/' + enc(room) + '/' + s.no, showStatus: true })).join('') + '</div>' +
       '<p class="center desk-muted" id="nores" hidden>ไม่พบชื่อที่ค้นหา</p>' +
       '<p class="center desk-muted" style="font-size:14px">แตะรูปเพื่อดูภาพใหญ่และข้อความของเพื่อน</p>';

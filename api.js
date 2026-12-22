@@ -77,20 +77,23 @@
       (s.mine ? '<span class="mine-tag">รูปของฉัน</span>' : '') + '</' + tag + '>';
   }
 
+  /** รวมชื่อ: ก และ ข / ก ข และ ค */
+  function joinNames(a) { return a.length > 1 ? a.slice(0, -1).join(' ') + ' และ ' + a[a.length - 1] : (a[0] || ''); }
+
   /** ส่วนครูประจำชั้นของห้อง (รูปครู ชื่อ ข้อความจากครู และรูปหมู่) */
   function teacherSection(room, inf) {
     inf = inf || {};
-    const ts = [[inf.teacher1, inf.t1Thumb || inf.t1], [inf.teacher2, inf.t2Thumb || inf.t2]].filter(t => t[0] || t[1]);
+    const ts = [[inf.teacher1, inf.t1Thumb || inf.t1], [inf.teacher2, inf.t2Thumb || inf.t2], [inf.teacher3, inf.t3Thumb || inf.t3]].filter(t => t[0] || t[1]);
     if (!ts.length && !inf.group && !inf.teacherMsg) return '';
     let h = '<section class="tsec' + (inf.group && (ts.length || inf.teacherMsg) ? ' has-group' : '') + '" aria-label="ครูประจำชั้น">';
     if (inf.group) h += '<div class="pol tgroup" style="--rot:-.6deg"><span class="clip" aria-hidden="true"></span><span class="ph" style="aspect-ratio:3/2"><img class="dv" onload="this.classList.add(\'ok\')" alt="รูปหมู่ห้อง ' + esc(room) + '" src="' + esc(photoUrl(inf.groupThumb || inf.group, 1200)) + '" onerror="this.remove()"></span><span class="nick center">พวกเราห้อง ' + esc(room) + '</span></div>';
-    if (ts.length) h += '<h2 class="tsec-h">ครูประจำชั้น</h2><div class="tcards">' + ts.map((t, i) =>
-      '<div class="pol tpol" style="--rot:' + (i ? 1.6 : -1.6) + 'deg"><span class="clip" aria-hidden="true"></span>' +
+    if (ts.length) h += '<h2 class="tsec-h">ครูประจำชั้น</h2><div class="tcards' + (ts.length > 2 ? ' n3' : '') + '">' + ts.map((t, i) =>
+      '<div class="pol tpol" style="--rot:' + [-1.6, 1.6, -0.8][i] + 'deg"><span class="clip" aria-hidden="true"></span>' +
       (t[1] ? '<span class="ph" style="background:' + TINTS[(i + 3) % 4] + '"><img class="dv" onload="this.classList.add(\'ok\')" alt="รูปของ ' + esc(t[0] || 'ครูประจำชั้น') + '" src="' + esc(photoUrl(t[1], 600)) + '" onerror="this.remove()">' + SIL + '</span>'
         : '<span class="ph" style="background:' + TINTS[(i + 3) % 4] + '">' + SIL + '</span>') +
       '<span class="ttag">ครูประจำชั้น</span><span class="full">' + esc(t[0] || '') + '</span></div>').join('') + '</div>';
     if (inf.teacherMsg) h += '<div class="paper tmsg"><div class="hand" style="font-size:22px">ฝากถึงลูกศิษย์ ' + esc(room) + '</div><div class="hand tmsg-t">' + esc(inf.teacherMsg) + '</div>' +
-      (ts.length ? '<div class="muted" style="text-align:right;font-size:14px">— ' + esc(ts.map(t => t[0]).filter(Boolean).join(' และ ')) + '</div>' : '') + '</div>';
+      (ts.length ? '<div class="muted" style="text-align:right;font-size:14px">— ' + esc(joinNames(ts.map(t => t[0]).filter(Boolean))) + '</div>' : '') + '</div>';
     return h + '</section>';
   }
 
@@ -172,7 +175,7 @@
           code: room === 'ม.6/3' && i === 11 ? 'K7Q-4PX' : 'D' + ri + String.fromCharCode(65 + i) + '-' + 'X' + (i < 9 ? 'Y' : 'Z') + (i % 9 + 1),
           photoId: i === 6 ? '' : 'demo:' + room + ':' + (i + 1), message: MSG[i], msgStatus: MSG[i] ? 'approved' : '', lastLogin: i % 4 ? '2569-12-15' : '' });
       }
-      R[room] = { teacher1: 'ครูประจำชั้นคนที่ 1', teacher2: 'ครูประจำชั้นคนที่ 2', teacherMsg: 'ขอให้ลูกศิษย์ทุกคนเดินตามความฝันอย่างมั่นใจ ครูภูมิใจในตัวพวกเธอเสมอ', group: 'demo:' + room + ':group', t1: 'demo:' + room + ':t1', t2: ri % 2 ? '' : 'demo:' + room + ':t2' };
+      R[room] = { teacher1: 'ครูประจำชั้นคนที่ 1', teacher2: 'ครูประจำชั้นคนที่ 2', teacherMsg: 'ขอให้ลูกศิษย์ทุกคนเดินตามความฝันอย่างมั่นใจ ครูภูมิใจในตัวพวกเธอเสมอ', group: 'demo:' + room + ':group', t1: 'demo:' + room + ':t1', t2: ri % 2 ? '' : 'demo:' + room + ':t2', teacher3: ri === 2 ? 'ครูประจำชั้นคนที่ 3' : '', t3: ri === 2 ? 'demo:' + room + ':t3' : '' };
     });
     N.push({ id: 'n1', toRoom: 'ม.6/3', toNo: 12, fromRoom: 'ม.6/3', fromNo: 2, fromName: 'แก้ม', text: 'เป็นหัวหน้าห้องที่ใจดีที่สุด ไปเรียนต่อก็อย่าลืมกันนะ', status: 'approved' });
     N.push({ id: 'n2', toRoom: 'ม.6/3', toNo: 12, fromRoom: 'ม.6/3', fromNo: 1, fromName: 'กาย', text: 'ขอบคุณที่ให้ลอกการบ้านคณิต (แค่ครั้งเดียวจริง ๆ)', status: 'approved' });
@@ -204,7 +207,7 @@
     const vis = s => s.message && s.msgStatus === 'approved';
     const sortR = list => list.sort((a, b) => { const x = a.match(/(\d+)\/(\d+)/), y = b.match(/(\d+)\/(\d+)/); return (y[1] - x[1]) || (x[2] - y[2]); });
     const pub = s => ({ no: s.no, fullName: s.fullName, nickname: s.nickname, photo: s.photoId, thumb: s.photoId, message: vis(s) ? s.message : '' });
-    const info = room => { const r = R[room] || {}; return { teacher1: r.teacher1 || '', teacher2: r.teacher2 || '', teacherMsg: r.teacherMsg || '', group: r.group || '', groupThumb: r.group || '', t1: r.t1 || '', t1Thumb: r.t1 || '', t2: r.t2 || '', t2Thumb: r.t2 || '' }; };
+    const info = room => { const r = R[room] || {}; return { teacher1: r.teacher1 || '', teacher2: r.teacher2 || '', teacherMsg: r.teacherMsg || '', group: r.group || '', groupThumb: r.group || '', t1: r.t1 || '', t1Thumb: r.t1 || '', t2: r.t2 || '', t2Thumb: r.t2 || '', teacher3: r.teacher3 || '', t3: r.t3 || '', t3Thumb: r.t3 || '' }; };
     const of = room => S.filter(s => s.room === room).sort((a, b) => a.no - b.no);
     const who = tok => { const m = String(tok || '').match(/^demo-s:(.+)#(\d+)$/); return m && S.find(s => s.room === m[1] && s.no === Number(m[2])); };
     const meOf = s => ({ room: s.room, no: s.no, fullName: s.fullName, nickname: s.nickname, photo: s.photoId, thumb: s.photoId, message: s.message, msgStatus: s.msgStatus });
@@ -248,7 +251,7 @@
         if (a === 'aRemovePhoto') { if (b.kind && b.kind !== 'student') { if (R[room]) R[room][b.kind] = ''; } else { const s = find(); if (s) s.photoId = ''; } return { ok: true }; }
         if (a === 'aGenCodes') { let made = 0; of(room).forEach(s => { if (s.code && !b.all) return; const ch = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let c = ''; for (let i = 0; i < 6; i++) c += ch[Math.floor(Math.random() * 32)]; s.code = c.slice(0, 3) + '-' + c.slice(3); made++; }); return Object.assign(aRoom(), { made }); }
         if (a === 'aRegenCode') { const s = find(); const ch = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let c = ''; for (let i = 0; i < 6; i++) c += ch[Math.floor(Math.random() * 32)]; s.code = c.slice(0, 3) + '-' + c.slice(3); s.lastLogin = ''; return { ok: true, no: s.no, code: s.code }; }
-        if (a === 'aSaveRoom') { R[room] = Object.assign(R[room] || {}, { teacher1: b.teacher1, teacher2: b.teacher2, teacherMsg: b.teacherMsg }); return { ok: true, info: info(room) }; }
+        if (a === 'aSaveRoom') { R[room] = Object.assign(R[room] || {}, { teacher1: b.teacher1, teacher2: b.teacher2, teacher3: b.teacher3, teacherMsg: b.teacherMsg }); return { ok: true, info: info(room) }; }
         if (a === 'aPending') {
           const msgs = S.filter(s => s.message && (b.status === 'all' || s.msgStatus === (b.status || 'pending'))).map(s => ({ type: 'msg', room: s.room, no: s.no, name: s.fullName, nickname: s.nickname, text: s.message, status: s.msgStatus, at: '2569-12-16' }));
           const notes = N.filter(n => b.status === 'all' || n.status === (b.status || 'pending')).map(n => ({ type: 'note', id: n.id, room: n.fromRoom, no: n.fromNo, name: n.fromName, toRoom: n.toRoom, toNo: n.toNo, toName: (S.find(s => s.room === n.toRoom && s.no === n.toNo) || {}).nickname || '', text: n.text, status: n.status, at: '2569-12-16' }));

@@ -53,6 +53,7 @@
 .rb-tsec .tsec{display:flex!important;flex-direction:column;gap:14px}
 .rb-tsec .tsec-h{color:var(--ink);font-size:24px}
 .rb-tsec .tpol{width:min(160px,calc(50% - 9px))}
+.rb-tsec .tcards.n3 .tpol{width:min(130px,calc(33.333% - 8px))}
 .rb-tsec .tmsg{padding-left:22px;box-shadow:0 6px 14px rgba(0,0,0,.2)}
 
 /* ปกหน้า */

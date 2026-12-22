@@ -63,12 +63,12 @@
       body = '<div style="background:' + WHITE + ';padding:18px 22px;box-shadow:0 6px 16px rgba(0,0,0,.12)"><div style="' + HAND + ';font-size:22px;margin-bottom:8px">รายชื่อนักเรียน ' + d.students.length + ' คน</div>' +
         '<div style="display:flex;gap:26px">' + col(d.students.slice(0, half)) + col(d.students.slice(half)) + '</div></div>';
     }
-    const teachers = [[inf.teacher1, inf.t1Thumb], [inf.teacher2, inf.t2Thumb]].filter(t => t[0]);
+    const teachers = [[inf.teacher1, inf.t1Thumb], [inf.teacher2, inf.t2Thumb], [inf.teacher3, inf.t3Thumb]].filter(t => t[0]);
     let tBlock = '';
     if (teachers.length || inf.teacherMsg) {
       tBlock = '<div style="display:flex;gap:22px;align-items:flex-start;margin-top:6px">' +
         (teachers.length ? '<div style="flex:none;display:flex;gap:14px;' + (teachers.some(t => d.img[t[1]]) ? '' : 'flex-direction:column;width:200px') + '">' + teachers.map((t, i) => d.img[t[1]]
-          ? '<div style="background:' + WHITE + ';padding:8px 8px 10px;box-shadow:0 4px 10px rgba(0,0,0,.18);transform:rotate(' + (i ? 2 : -2) + 'deg);width:122px">' +
+          ? '<div style="background:' + WHITE + ';padding:8px 8px 10px;box-shadow:0 4px 10px rgba(0,0,0,.18);transform:rotate(' + [-2, 2, -1][i] + 'deg);width:122px">' +
             photoBox(d.img[t[1]], 'width:106px;height:132px') +
             '<div style="font-size:11px;color:' + PENCIL + ';text-align:center;margin-top:6px">ครูประจำชั้น</div><div style="font-size:13px;line-height:1.35;text-align:center">' + esc(t[0]) + '</div></div>'
           : '<div style="background:' + WHITE + ';padding:10px 14px;box-shadow:0 4px 10px rgba(0,0,0,.12);' + (teachers.some(x => d.img[x[1]]) ? 'width:122px;box-sizing:border-box;' : '') + '"><div style="font-size:12px;color:' + PENCIL + '">ครูประจำชั้น</div><div style="font-size:15px;line-height:1.4">' + esc(t[0]) + '</div></div>').join('') + '</div>' : '') +
@@ -239,7 +239,7 @@
 
     const ids = [];
     list.forEach(s => ids.push(spec.scope === 'person' ? (s.photo || s.thumb) : (s.thumb || s.photo)));
-    if (spec.scope === 'room') ids.push(r.info.groupThumb, r.info.t1Thumb, r.info.t2Thumb);
+    if (spec.scope === 'room') ids.push(r.info.groupThumb, r.info.t1Thumb, r.info.t2Thumb, r.info.t3Thumb);
     d.img = await fetchImages(ids, progress);
     if (spec.scope === 'room' && window.qrcode) {
       try {

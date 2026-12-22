@@ -129,7 +129,7 @@
   }
   function drawTeachers() {
     const inf = S.data.info || {};
-    const t = [['t1', inf.teacher1, inf.t1Thumb || inf.t1], ['t2', inf.teacher2, inf.t2Thumb || inf.t2]];
+    const t = [['t1', inf.teacher1, inf.t1Thumb || inf.t1], ['t2', inf.teacher2, inf.t2Thumb || inf.t2], ['t3', inf.teacher3, inf.t3Thumb || inf.t3]];
     $('#tslots').innerHTML = '<div class="hand" style="font-size:22px">ครูประจำชั้น</div>' +
       '<div class="slots" style="margin-top:8px">' + t.map(([k, name, id], i) =>
         '<div class="slot' + (id ? '' : ' empty') + '"><button type="button" class="pic" data-tup="' + k + '" aria-label="เลือกรูปครูประจำชั้นคนที่ ' + (i + 1) + '">' +
@@ -365,10 +365,11 @@
         '<div class="stack" style="flex:1 1 280px;gap:8px">' +
         '<label class="lbl" for="t1">ครูประจำชั้นคนที่ 1</label><input id="t1" class="box-field" value="' + esc(inf.teacher1) + '">' +
         '<label class="lbl" for="t2">ครูประจำชั้นคนที่ 2</label><input id="t2" class="box-field" value="' + esc(inf.teacher2) + '">' +
+        '<label class="lbl" for="t3">ครูประจำชั้นคนที่ 3 <span class="muted" style="font-size:13px">(ถ้ามี)</span></label><input id="t3" class="box-field" value="' + esc(inf.teacher3) + '">' +
         '<label class="lbl" for="tm">ข้อความจากครูประจำชั้น</label><textarea id="tm" class="box-field" rows="4" maxlength="600">' + esc(inf.teacherMsg) + '</textarea>' +
         '<div><button type="button" class="btn red" id="saveRoom">บันทึกข้อมูลห้อง</button></div></div>' +
         '<div class="row" style="flex:1 1 320px;align-items:flex-start;gap:12px">' +
-        [['group', 'รูปหมู่ทั้งห้อง', inf.groupThumb || inf.group], ['t1', 'รูปครูคนที่ 1', inf.t1Thumb || inf.t1], ['t2', 'รูปครูคนที่ 2', inf.t2Thumb || inf.t2]].map(([k, label, id]) =>
+        [['group', 'รูปหมู่ทั้งห้อง', inf.groupThumb || inf.group], ['t1', 'รูปครูคนที่ 1', inf.t1Thumb || inf.t1], ['t2', 'รูปครูคนที่ 2', inf.t2Thumb || inf.t2], ['t3', 'รูปครูคนที่ 3', inf.t3Thumb || inf.t3]].map(([k, label, id]) =>
           '<div class="rp"><div class="pic" style="' + (k === 'group' ? 'aspect-ratio:3/2' : '') + '">' + (id ? '<img alt="" src="' + esc(photoUrl(id, 400)) + '">' : 'ยังไม่มีรูป') + '</div>' +
           '<div style="font-size:14px">' + label + '</div><div class="row" style="gap:4px"><button type="button" class="btn line small" data-up="' + k + '">' + (id ? 'เปลี่ยน' : 'เลือกรูป') + '</button>' +
           (id ? '<button type="button" class="btn line small" data-rm="' + k + '">ลบ</button>' : '') + '</div></div>').join('') + '</div></div>' +
@@ -409,7 +410,7 @@
     if (!d) return;
     $('#saveRoom').onclick = async () => {
       $('#saveRoom').disabled = true;
-      try { const r = await api('aSaveRoom', { room: S.room, teacher1: $('#t1').value, teacher2: $('#t2').value, teacherMsg: $('#tm').value }); d.info = r.info; toast('บันทึกข้อมูลห้องแล้ว'); }
+      try { const r = await api('aSaveRoom', { room: S.room, teacher1: $('#t1').value, teacher2: $('#t2').value, teacher3: $('#t3').value, teacherMsg: $('#tm').value }); d.info = r.info; toast('บันทึกข้อมูลห้องแล้ว'); }
       catch (err) { handle(err); }
       $('#saveRoom').disabled = false;
     };
@@ -489,7 +490,7 @@
   function tabVideo() {
     if (V.room !== S.room) { vClear(); vNClear(); V.room = S.room; }
     const d = S.data, inf = d.info || {};
-    const nT = [inf.teacher1 || inf.t1, inf.teacher2 || inf.t2].filter(Boolean).length;
+    const nT = [inf.teacher1 || inf.t1, inf.teacher2 || inf.t2, inf.teacher3 || inf.t3].filter(Boolean).length;
     $('#main').innerHTML =
       '<div class="row between" style="align-items:baseline"><h2 style="font-size:32px">ห้อง ' + esc(S.room) + ' · ไฟล์ทำวิดีโอ</h2><div style="color:var(--ink-soft)">นักเรียน ' + d.students.length + ' คน' + (nT ? ' · ครูประจำชั้น ' + nT + ' คน' : '') + '</div></div>' +
       '<div class="item" style="gap:12px"><div class="hand" style="font-size:24px">1. รูปโพลารอยด์รายคน</div>' +
@@ -548,7 +549,7 @@
       prog('กำลังโหลดรูปครูประจำชั้น...');
       const timg = await P.fetchTeacherImages(inf);
       const people = [];
-      [['t1', inf.teacher1], ['t2', inf.teacher2]].forEach(([k, name], i) => {
+      [['t1', inf.teacher1], ['t2', inf.teacher2], ['t3', inf.teacher3]].forEach(([k, name], i) => {
         if (!name && !inf[k]) return;
         people.push({ key: k, label: name || 'ครูประจำชั้น', src: timg[k] || '', p: { fullName: name || 'ครูประจำชั้น', top: 'ครูประจำชั้น ' + room, foot: room, tint: P.TINTS[(i + 3) % 4], seed: 100 + i, year: C.YEAR || '' },
           file: P.roomTag(room) + '-00-teacher' + (i + 1) + '-' + P.safe(name || 'ครู') });
